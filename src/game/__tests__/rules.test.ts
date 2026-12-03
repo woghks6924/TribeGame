@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, SAMPLE_RUNS, cheer, completeWalk, creditOf, exchangeWhite, genDay, importWorkout, initialState, knitPet, seeded, setPin, simulateBattle, startDay, teamScore, tierOf } from '..';
+import { CONFIG, SAMPLE_RUNS, liveFightBug, liveModeOf, liveTapYarn, liveTick, cheer, completeWalk, creditOf, exchangeWhite, genDay, importWorkout, initialState, knitPet, seeded, setPin, simulateBattle, startDay, teamScore, tierOf } from '..';
 import { lineLengthM } from '../geo';
 import type { Monster, Workout } from '../types';
 
@@ -126,5 +126,58 @@ describe('펫·퀘스트', () => {
     expect(state.quests.pinDone).toBe(true);
     s = cheer(state, '지호');
     expect(s.quests.cheered).toBe(true);
+  });
+});
+
+describe('실시간 탐험', () => {
+  const day = 42;
+  const world = genDay(day);
+  const color = world.yarns.find((y) => y.color !== 'gold' && y.color !== 'silver')!;
+  const gold = world.yarns.find((y) => y.color === 'gold');
+
+  it('속도로 걷기·달리기·멈춤을 나눈다', () => {
+    expect([liveModeOf(4), liveModeOf(9), liveModeOf(40)]).toEqual(['walk', 'run', 'paused']);
+  });
+  it('달리는 속도에서는 범위 안의 실을 자동으로 줍고, 같은 실을 두 번 줍지 않는다', () => {
+    const s = initialState(day, seeded(1));
+    const a = liveTick(s, world, color.pos, 9, 1);
+    expect(a.events.some((e) => e.t === 'yarn')).toBe(true);
+    expect(a.state.today.collected).toContain(color.id);
+    expect(liveTick(a.state, world, color.pos, 9, 1).events.filter((e) => e.t === 'yarn')).toHaveLength(0);
+  });
+  it('걷는 속도에서는 자동으로 줍지 않고, 차 속도에서는 아무 일도 없다', () => {
+    const s = initialState(day, seeded(1));
+    expect(liveTick(s, world, color.pos, 4, 0).state).toBe(s);
+    expect(liveTick(s, world, color.pos, 40, 0).state).toBe(s);
+  });
+  it('걸으면서 탭으로 줍되 하루 제한이 있고 금실은 못 줍는다', () => {
+    let s = initialState(day, seeded(1));
+    s = liveTapYarn(s, world, color.pos, color.id);
+    expect(s.today.walkPicks).toBe(1);
+    if (gold) expect(liveTapYarn(s, world, gold.pos, gold.id)).toBe(s);
+    s.today.walkPicks = CONFIG.live.walkCap;
+    const other = world.yarns.find((y) => y.id !== color.id && y.color !== 'gold' && y.color !== 'silver')!;
+    expect(liveTapYarn(s, world, other.pos, other.id)).toBe(s);
+  });
+  it('걸으면서 좀벌레와 싸우려면 쌓아둔 타수가 있어야 한다', () => {
+    const s = initialState(day, seeded(1));
+    expect(liveFightBug(s, world, world.bug.pos).result).toBeNull();
+    const charged = importWorkout(s, world, treadmill).state;
+    expect(charged.storedHits).toBe(5);
+    const { state, result } = liveFightBug(charged, world, world.bug.pos);
+    expect(result!.win).toBe(true);
+    expect(state.storedHits).toBe(1);
+    expect(state.today.bugDone).toBe(true);
+  });
+  it('걷다가 히든 근처에 가면 위치만 알아내고, 달리면 싸운다', () => {
+    const s = initialState(day, seeded(1));
+    s.hidden = { ...mon(14), id: 'h', hidden: true, daysLeft: 3 };
+    const walked = liveTick(s, world, s.hidden.pos, 4, 0);
+    expect(walked.events).toEqual([{ t: 'reveal' }]);
+    expect(walked.state.hidden!.hp).toBe(14);
+    const ran = liveTick(walked.state, world, s.hidden.pos, 9, 5);
+    expect(ran.events.some((e) => e.t === 'battle')).toBe(true);
+    expect(ran.state.hidden!.hp).toBe(9);
+    expect(liveTick(ran.state, world, s.hidden.pos, 9, 6).events.filter((e) => e.t === 'battle')).toHaveLength(0);
   });
 });

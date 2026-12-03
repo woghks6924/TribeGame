@@ -79,7 +79,7 @@ export function BattleModal({ battle, pet, workoutLabel, onDone }: { battle: Bat
   const hp = lastHit && lastHit.t === 'hit' ? lastHit.hp : battle.monster.hp;
   const lastHurt = [...shown].reverse().find((x) => x.t === 'hurt');
   const hearts = lastHurt && lastHurt.t === 'hurt' ? lastHurt.hearts : 3;
-  const lines = [`${workoutLabel} 기록으로 ${battle.hits}타. 한 타에 ${battle.dmg} 피해.`].concat(
+  const lines = [`${workoutLabel}: ${battle.hits}타. 한 타에 ${battle.dmg} 피해.`].concat(
     shown.map((x) => (x.t === 'hit' ? `${x.n}타째. 남은 체력 ${x.hp}` : x.t === 'block' ? '반격을 막았습니다. 연속으로 뛴 덕분입니다.' : '반격을 맞았습니다.')),
   );
   if (finished) lines.push(battle.win ? '이겼습니다.' : `${battle.reason}. 몬스터가 달아났습니다. 잃은 것은 없습니다.`);

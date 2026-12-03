@@ -1,8 +1,9 @@
 import { CONFIG, PETS, THEMES, YARN, emptyYarn } from './config';
 import { newWeek, simulateOthersDay, teamScore } from './crew';
 import { distToLineM, lineLengthM, moveMeters, pointAtM } from './geo';
-import { addXp, canPay, collect, creditOf, levelCost, pay, simulateBattle } from './rules';
-import type { DayWorld, GameState, Pet, PetType, Rand, RunReport, Workout, YarnColor } from './types';
+import { addXp, canPay, collect, creditOf, levelCost, pay, pickupRadiusM, simulateBattle } from './rules';
+import { metersBetween } from './geo';
+import type { BattleResult, DayWorld, GameState, LatLng, LiveEvent, LiveMode, Monster, Pet, PetType, Rand, RunReport, Workout, YarnColor } from './types';
 import { CORRIDORS, areasTouched, corridorById, zoneOf } from './world';
 
 /**
@@ -13,7 +14,7 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 export const weekOf = (day: number) => Math.floor(day / 7);
 export const activePet = (s: GameState): Pet | null => (s.active >= 0 ? s.pets[s.active] ?? null : null);
 export const hasPet = (s: GameState, t: PetType) => s.pets.some((p) => p.type === t);
-const freshToday = (): GameState['today'] => ({ collected: [], imported: [], bugDone: false, didWorkout: false, routes: 0 });
+const freshToday = (): GameState['today'] => ({ collected: [], imported: [], bugDone: false, didWorkout: false, routes: 0, walkPicks: 0, liveFought: [] });
 const freshQuests = (cheersReceived = 0): GameState['quests'] => ({ walkDone: false, pin: null, pinDone: false, cheered: false, cheersReceived });
 
 export function initialState(day: number, rand: Rand): GameState {
@@ -32,6 +33,7 @@ export function initialState(day: number, rand: Rand): GameState {
     knitRoutes: [],
     knitted: {},
     hidden: null,
+    storedHits: 0,
     today: freshToday(),
     quests: freshQuests(),
     week,
@@ -125,6 +127,7 @@ export function importWorkout(prev: GameState, world: DayWorld, w: Workout): { s
   if (!s.today.didWorkout) s.avatar.streak++;
   s.today.didWorkout = true;
   s.today.imported.push(w.id);
+  s.storedHits = Math.min(CONFIG.live.storedHitsCap, s.storedHits + credit.hits);
 
   const report: RunReport = { workout: w, tier: credit.tier, yarn: {}, pinBonus: null, battles: [], support: null, xp: credit.xp, levelUps: 0, level: s.avatar.level, streak: s.avatar.streak, hits, questGold: false };
   const give = (c: YarnColor, n: number) => {
@@ -252,4 +255,106 @@ export function setPin(prev: GameState, corridorId: string | null): GameState {
 export function cheer(prev: GameState, mateName: string): GameState {
   if (prev.quests.cheered) return prev;
   return { ...prev, quests: { ...prev.quests, cheered: true }, feed: `${mateName}에게 응원을 보냈습니다.` };
+}
+
+/* ---------- 실시간 탐험 ---------- */
+export function liveModeOf(speedKmh: number): LiveMode {
+  if (speedKmh > CONFIG.live.maxKmh) return 'paused';
+  return speedKmh >= CONFIG.live.runMinKmh ? 'run' : 'walk';
+}
+
+function settleBattle(s: GameState, world: DayWorld, r: BattleResult): void {
+  const m = r.monster;
+  s.today.liveFought.push(m.id);
+  if (m.hidden) {
+    if (r.win) {
+      s.hidden = null;
+      s.yarn.gold += 2;
+      s.yarn.silver += 1;
+      addXp(s.avatar, CONFIG.xp.hidden);
+    } else if (s.hidden) {
+      s.hidden.hp = r.hpLeft;
+    }
+  } else if (r.win) {
+    s.today.bugDone = true;
+    s.yarn[zoneOf(world.bug.pos)] += 2;
+    addXp(s.avatar, CONFIG.xp.bug);
+  }
+}
+
+/**
+ * 위치가 바뀔 때마다 부른다.
+ * 달리는 속도: 범위 안의 실을 전부 자동으로 줍고, 몬스터는 이번 탐험에서 달린 거리만큼의 타수로 자동 전투.
+ * 걷는 속도: 자동으로는 히든 위치만 알아낸다. 줍기와 전투는 liveTapYarn·liveFight 로 직접 한다.
+ * 운동 기록 자체(경험치, 연속일, 크루 점수)는 여기서 주지 않는다. 나중에 기록을 가져올 때 반영된다.
+ */
+export function liveTick(prev: GameState, world: DayWorld, pos: LatLng, speedKmh: number, sessionKm: number): { state: GameState; events: LiveEvent[] } {
+  const mode = liveModeOf(speedKmh);
+  if (mode === 'paused') return { state: prev, events: [] };
+  const events: LiveEvent[] = [];
+  const s = clone(prev);
+  const pet = activePet(s);
+
+  if (s.hidden && !s.hidden.revealed && metersBetween(pos, s.hidden.pos) <= CONFIG.live.revealRadiusM) {
+    s.hidden.revealed = true;
+    events.push({ t: 'reveal' });
+  }
+  if (mode === 'run') {
+    const c = collect(world, [pos], pet, s.today.collected);
+    s.today.collected.push(...c.ids);
+    (Object.keys(c.got) as YarnColor[]).forEach((k) => {
+      s.yarn[k] += c.got[k] ?? 0;
+      events.push({ t: 'yarn', color: k, n: c.got[k] ?? 0 });
+    });
+    const reach = c.radiusM + CONFIG.encounterExtraM;
+    const hits = Math.max(1, Math.round(sessionKm));
+    const targets: Monster[] = [];
+    if (!s.today.bugDone) targets.push(world.bug);
+    if (s.hidden) targets.push(s.hidden);
+    for (const m of targets) {
+      if (s.today.liveFought.includes(m.id) || metersBetween(pos, m.pos) > reach) continue;
+      const r = simulateBattle(m, hits, s.avatar.level, pet, s.avatar.streak);
+      settleBattle(s, world, r);
+      events.push({ t: 'battle', result: r });
+    }
+  }
+  if (events.length === 0) return { state: prev, events };
+  const last = events[events.length - 1];
+  s.feed = last.t === 'yarn' ? `${YARN[last.color].name} ${last.n}개를 주웠습니다.` : last.t === 'reveal' ? '히든 몬스터의 정확한 위치를 찾았습니다. 달려서 잡을 수 있습니다.' : last.result.win ? `${last.result.monster.name} 처치.` : `${last.result.monster.name}: ${last.result.reason}. 체력 ${last.result.hpLeft} 남음.`;
+  return { state: s, events };
+}
+
+/** 걷는 중에 탭해서 줍기. 하루 개수 제한이 있고 금실·은실은 못 줍는다. */
+export function liveTapYarn(prev: GameState, world: DayWorld, pos: LatLng, yarnId: string): GameState {
+  const y = world.yarns.find((v) => v.id === yarnId);
+  if (!y || prev.today.collected.includes(y.id) || y.color === 'gold' || y.color === 'silver') return prev;
+  if (prev.today.walkPicks >= CONFIG.live.walkCap || metersBetween(pos, y.pos) > CONFIG.live.tapRadiusM) return prev;
+  const s = clone(prev);
+  s.today.collected.push(y.id);
+  s.today.walkPicks++;
+  s.yarn[y.color]++;
+  s.feed = `${YARN[y.color].name} 1개를 주웠습니다. 오늘 산책 줍기 ${s.today.walkPicks}/${CONFIG.live.walkCap}.`;
+  return s;
+}
+
+/** 걷는 중에 좀벌레와 싸우기. 쌓아둔 타수를 쓴다. 히든 몬스터는 달려야 잡는다. */
+export function liveFightBug(prev: GameState, world: DayWorld, pos: LatLng): { state: GameState; result: BattleResult | null } {
+  if (prev.today.bugDone || prev.storedHits <= 0 || metersBetween(pos, world.bug.pos) > CONFIG.live.tapRadiusM) return { state: prev, result: null };
+  const s = clone(prev);
+  const r = simulateBattle(world.bug, s.storedHits, s.avatar.level, activePet(s), s.avatar.streak);
+  s.storedHits -= r.steps.filter((x) => x.t === 'hit').length;
+  settleBattle(s, world, r);
+  s.today.liveFought = s.today.liveFought.filter((id) => id !== world.bug.id || r.win);
+  s.feed = r.win ? '좀벌레 처치.' : `좀벌레: ${r.reason}.`;
+  return { state: s, result: r };
+}
+
+/** 지금 위치에서 탭할 수 있는 것들 */
+export function liveNearby(s: GameState, world: DayWorld, pos: LatLng) {
+  const within = (p: LatLng) => metersBetween(pos, p) <= CONFIG.live.tapRadiusM;
+  return {
+    yarns: world.yarns.filter((y) => !s.today.collected.includes(y.id) && within(y.pos)),
+    bug: !s.today.bugDone && within(world.bug.pos),
+    autoRadiusM: pickupRadiusM(activePet(s)),
+  };
 }

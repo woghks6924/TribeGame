@@ -15,6 +15,8 @@ export const CONFIG = {
   pet: { maxLevel: 3, levelCost: 4 },
   quest: { walkSteps: 3000, crewKm: 80 },
   crew: { size: 5, mateRate: 0.5, seasonPetWins: 2 },
+  /** 실시간 탐험. 걷는 속도는 탭, 달리는 속도는 자동, 그보다 빠르면 멈춤 */
+  live: { tapRadiusM: 50, revealRadiusM: 150, walkCap: 5, runMinKmh: 6, maxKmh: 20, storedHitsCap: 20 },
 } as const;
 
 export const YARN: Record<YarnColor, { name: string; where: string; hex: string }> = {

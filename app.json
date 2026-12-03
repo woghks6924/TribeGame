@@ -24,7 +24,13 @@
     },
     "scheme": "triberace",
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "실시간 탐험에서 주변의 실과 몬스터를 찾기 위해 위치를 사용합니다."
+        }
+      ]
     ]
   }
 }

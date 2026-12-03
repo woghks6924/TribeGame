@@ -53,6 +53,7 @@ export default function CharacterScreen() {
           <Stat k="아바타 레벨" v={`${g.avatar.level}`} />
           <Stat k="누적 거리" v={`${g.avatar.km}km`} />
           <Stat k="한 타 피해" v={`${hitDamage(g.avatar.level, pet)}`} />
+          <Stat k="쌓아둔 타수" v={`${g.storedHits}`} />
         </View>
         <View style={{ gap: 6 }}>
           <View style={[s.row, { justifyContent: 'space-between' }]}>

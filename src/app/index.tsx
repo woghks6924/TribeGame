@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CONFIG, CORRIDORS, PETS, activePet, completeWalk, hasPet, setActivePet, setPin, tierOf } from '../game';
-import type { RunReport, Workout } from '../game';
+import { CONFIG, CORRIDORS, PETS, SAMPLE_RUNS, YARN, activePet, completeWalk, corridorById, hasPet, liveModeOf, liveNearby, setActivePet, setPin, tierOf } from '../game';
+import type { BattleResult, RunReport, Workout } from '../game';
+import { deviceLocation } from '../services/deviceLocation';
+import { simulatedLocation } from '../services/liveLocation';
 import { stepsSource, workoutSource } from '../services/workoutSource';
 import { useStore } from '../state/store';
 import { BattleModal } from '../ui/BattleModal';
@@ -19,6 +21,12 @@ export default function MapScreen() {
   const world = useStore((st) => st.world)();
   const importWorkout = useStore((st) => st.importWorkout);
   const devNextDay = useStore((st) => st.devNextDay);
+  const live = useStore((st) => st.live);
+  const liveStart = useStore((st) => st.liveStart);
+  const liveStop = useStore((st) => st.liveStop);
+  const liveTap = useStore((st) => st.liveTap);
+  const liveFight = useStore((st) => st.liveFight);
+  const [liveBattle, setLiveBattle] = useState<BattleResult | null>(null);
 
   const [picker, setPicker] = useState(false);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
@@ -33,6 +41,11 @@ export default function MapScreen() {
 
   const pet = activePet(g);
   const battle = report && battleIdx < report.battles.length ? report.battles[battleIdx] : null;
+  const mode = liveModeOf(live.speedKmh);
+  const near = live.on && live.me ? liveNearby(g, world, live.me) : null;
+  const exact = g.hidden ? hasPet(g, 'dragon') || !!g.hidden.revealed : false;
+  // 가상 이동은 찜한 코스가 있으면 그 길을, 없으면 반포 한강을 따라간다.
+  const simRoute = (g.quests.pin ? corridorById(g.quests.pin)?.line : undefined) ?? SAMPLE_RUNS[0].route;
 
   const onPick = (w: Workout) => {
     setPicker(false);
@@ -51,15 +64,59 @@ export default function MapScreen() {
   return (
     <SafeAreaView style={st.screen} edges={['top']}>
       <StatusHeader />
-      <GameMap game={g} world={world} />
+      <GameMap game={g} world={world} me={live.me} />
 
       <ScrollView contentContainerStyle={st.panel}>
         <Btn label="오늘 운동 가져오기" onPress={() => setPicker(true)} />
         {g.hidden ? (
           <Sub>
-            히든 몬스터 {g.hidden.name}: 체력 {g.hidden.hp}/{g.hidden.maxHp}, {g.hidden.daysLeft}일 남음. {hasPet(g, 'dragon') ? '빨간 표시가 위치입니다.' : '붉은 원 근처 어딘가에 있습니다.'}
+            히든 몬스터 {g.hidden.name}: 체력 {g.hidden.hp}/{g.hidden.maxHp}, {g.hidden.daysLeft}일 남음. {exact ? '빨간 표시가 위치입니다.' : '붉은 원 근처 어딘가에 있습니다. 걸어서 가까이 가면 정확한 위치를 알아냅니다.'}
           </Sub>
         ) : null}
+
+        <Card>
+          <H>실시간 탐험</H>
+          {live.on ? (
+            <>
+              <Text style={st.qTitle}>
+                {mode === 'run' ? '달리는 중' : mode === 'walk' ? '걷는 중' : '너무 빠름'} · 시속 {live.speedKmh.toFixed(1)}km · {live.sessionKm.toFixed(2)}km 이동
+              </Text>
+              <Sub>
+                {mode === 'run'
+                  ? '범위 안의 실을 자동으로 줍고 진동으로 알려줍니다. 화면을 보지 않아도 됩니다.'
+                  : mode === 'walk'
+                    ? `50m 안의 실을 눌러서 줍습니다. 오늘 ${g.today.walkPicks}/${CONFIG.live.walkCap}개. 금실과 은실, 히든 몬스터는 달려야 얻습니다.`
+                    : `시속 ${CONFIG.live.maxKmh}km를 넘으면 탐험이 멈춥니다.`}
+              </Sub>
+              {mode === 'walk' && near ? (
+                <View style={s.wrap}>
+                  {near.yarns
+                    .filter((yn) => yn.color !== 'gold' && yn.color !== 'silver')
+                    .map((yn) => (
+                      <Chip key={yn.id} label={`${YARN[yn.color].name} 줍기`} on={false} onPress={() => liveTap(yn.id)} />
+                    ))}
+                  {near.bug ? <Chip label={`좀벌레와 싸우기 (쌓아둔 타수 ${g.storedHits})`} on={g.storedHits > 0} onPress={() => setLiveBattle(liveFight())} /> : null}
+                  {near.yarns.length === 0 && !near.bug ? <Text style={s.sub}>근처에 아무것도 없습니다.</Text> : null}
+                </View>
+              ) : null}
+              <Btn ghost label="탐험 끝내기" onPress={() => liveStop()} />
+            </>
+          ) : (
+            <>
+              <Sub>지도를 보며 움직이면서 실을 줍고 몬스터를 만납니다. 걸을 때는 눌러서, 달릴 때는 자동으로 줍습니다. 운동 기록(경험치, 연속일, 크루 점수)은 끝난 뒤 '오늘 운동 가져오기'로 반영합니다.</Sub>
+              {live.note ? <Text style={s.sub}>{live.note}</Text> : null}
+              {deviceLocation ? <Btn label="탐험 시작" onPress={() => liveStart(deviceLocation!)} /> : <Sub>웹 미리보기에서는 실제 위치를 쓸 수 없어 가상 이동으로만 해볼 수 있습니다.</Sub>}
+              <View style={s.row}>
+                <View style={{ flex: 1 }}>
+                  <Btn small ghost label="개발용: 가상 걷기" onPress={() => liveStart(simulatedLocation(simRoute, 4))} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Btn small ghost label="개발용: 가상 달리기" onPress={() => liveStart(simulatedLocation(simRoute, 9))} />
+                </View>
+              </View>
+            </>
+          )}
+        </Card>
 
         <Card>
           <H>데려갈 펫</H>
@@ -137,6 +194,7 @@ export default function MapScreen() {
 
       <BattleModal battle={battle} pet={pet} workoutLabel={report?.workout.label ?? ''} onDone={() => setBattleIdx((i) => i + 1)} />
       <SummaryModal report={battle ? null : report} onClose={() => setReport(null)} />
+      <BattleModal battle={liveBattle} pet={pet} workoutLabel="쌓아둔 타수" onDone={() => setLiveBattle(null)} />
     </SafeAreaView>
   );
 }

@@ -31,6 +31,8 @@ export type Monster = {
   daysLeft: number;
   /** 히든 몬스터의 '낌새' 중심. 실제 위치에서 일부러 어긋나 있다. */
   hint?: LatLng;
+  /** 산책 중에 가까이 가서 정확한 위치를 알아냈는가 */
+  revealed?: boolean;
 };
 export type DayWorld = { day: number; rain: boolean; yarns: YarnSpawn[]; bug: Monster };
 
@@ -75,12 +77,20 @@ export type GameState = {
   knitRoutes: LatLng[][];
   knitted: Record<string, number>;
   hidden: Monster | null;
+  /** 운동할 때마다 쌓이는 타수. 걷다가 몬스터를 만나면 여기서 꺼내 쓴다. */
+  storedHits: number;
   /** routes: 오늘 뜬 길의 수. knitRoutes의 마지막 N개가 오늘 것이다. */
-  today: { collected: string[]; imported: string[]; bugDone: boolean; didWorkout: boolean; routes: number };
+  today: { collected: string[]; imported: string[]; bugDone: boolean; didWorkout: boolean; routes: number; walkPicks: number; liveFought: string[] };
   quests: { walkDone: boolean; pin: string | null; pinDone: boolean; cheered: boolean; cheersReceived: number };
   week: Week;
   feed: string;
 };
+
+export type LiveMode = 'walk' | 'run' | 'paused';
+export type LiveEvent =
+  | { t: 'yarn'; color: YarnColor; n: number }
+  | { t: 'battle'; result: BattleResult }
+  | { t: 'reveal' };
 
 export type RunReport = {
   workout: Workout;

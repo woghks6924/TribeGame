@@ -15,9 +15,9 @@ const y = (p: LatLng) => ((SEOUL.north - p.lat) / (SEOUL.north - SEOUL.south)) *
 const pts = (line: LatLng[]) => line.map((p) => `${x(p).toFixed(1)},${y(p).toFixed(1)}`).join(' ');
 const mPerUnit = ((SEOUL.east - SEOUL.west) * 111_320 * Math.cos((SEOUL.center.lat * Math.PI) / 180)) / W;
 
-export function GameMap({ game: g, world }: { game: GameState; world: DayWorld }) {
+export function GameMap({ game: g, world, me }: { game: GameState; world: DayWorld; me?: LatLng | null }) {
   const todays = g.today.routes > 0 ? g.knitRoutes.slice(-g.today.routes) : [];
-  const dragon = hasPet(g, 'dragon');
+  const dragon = hasPet(g, 'dragon') || !!g.hidden?.revealed;
   return (
     <View style={{ backgroundColor: C.panel, borderBottomWidth: 1, borderBottomColor: C.line }}>
       <svg viewBox={`0 0 ${W} ${H}`} style={{ display: 'block', width: '100%' }} role="img" aria-label="오늘의 실 지도">
@@ -44,6 +44,7 @@ export function GameMap({ game: g, world }: { game: GameState; world: DayWorld }
           ))}
         {g.today.bugDone ? null : <rect x={x(world.bug.pos) - 11} y={y(world.bug.pos) - 11} width={22} height={22} fill={C.ink} stroke="#fff" strokeWidth={3} transform={`rotate(45 ${x(world.bug.pos)} ${y(world.bug.pos)})`} />}
         {g.hidden && dragon ? <rect x={x(g.hidden.pos) - 14} y={y(g.hidden.pos) - 14} width={28} height={28} fill={C.bad} stroke="#fff" strokeWidth={3} transform={`rotate(45 ${x(g.hidden.pos)} ${y(g.hidden.pos)})`} /> : null}
+        {me ? <circle cx={x(me)} cy={y(me)} r={15} fill={C.accent} stroke="#fff" strokeWidth={5} /> : null}
       </svg>
     </View>
   );
