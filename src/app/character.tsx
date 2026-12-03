@@ -1,4 +1,4 @@
-import { Canvas } from '@react-three/fiber/native';
+import { Canvas } from '../three/fiber';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CONFIG, PETS, PET_TYPES, YARN, YARN_KEYS, activePet, canPay, exchangeWhite, hasPet, hitDamage, knitPet, levelCost, levelUpPet, setActivePet, xpNeed } from '../game';

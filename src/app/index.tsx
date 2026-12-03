@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import MapView, { Circle, Marker, Polyline } from 'react-native-maps';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CONFIG, CORRIDORS, PETS, SEOUL, YARN, activePet, completeWalk, hasPet, setActivePet, setPin, tierOf } from '../game';
-import type { LatLng, RunReport, Workout } from '../game';
+import { CONFIG, CORRIDORS, PETS, activePet, completeWalk, hasPet, setActivePet, setPin, tierOf } from '../game';
+import type { RunReport, Workout } from '../game';
 import { stepsSource, workoutSource } from '../services/workoutSource';
 import { useStore } from '../state/store';
 import { BattleModal } from '../ui/BattleModal';
+import { GameMap } from '../ui/GameMap';
 import { SummaryModal } from '../ui/SummaryModal';
 import { Btn, Card, H, Pill, StatusHeader, Sub, s } from '../ui/bits';
 import { C } from '../ui/theme';
 
-const ll = (p: LatLng) => ({ latitude: p.lat, longitude: p.lng });
 const TIER_LABEL = { outdoor: '야외', indoor: '실내', other: '다른 운동' } as const;
 
 export default function MapScreen() {
@@ -34,7 +33,6 @@ export default function MapScreen() {
 
   const pet = activePet(g);
   const battle = report && battleIdx < report.battles.length ? report.battles[battleIdx] : null;
-  const todays = g.today.routes > 0 ? g.knitRoutes.slice(-g.today.routes) : [];
 
   const onPick = (w: Workout) => {
     setPicker(false);
@@ -53,32 +51,7 @@ export default function MapScreen() {
   return (
     <SafeAreaView style={st.screen} edges={['top']}>
       <StatusHeader />
-      <MapView style={st.map} initialRegion={{ latitude: SEOUL.center.lat, longitude: SEOUL.center.lng, latitudeDelta: 0.13, longitudeDelta: 0.2 }} showsPointsOfInterests={false} toolbarEnabled={false}>
-        {g.knitRoutes.map((r, i) => (
-          <Polyline key={`k${i}`} coordinates={r.map(ll)} strokeColor={C.box} strokeWidth={3} lineDashPattern={[6, 5]} />
-        ))}
-        {todays.map((r, i) => (
-          <Polyline key={`t${i}`} coordinates={r.map(ll)} strokeColor={C.accent} strokeWidth={5} />
-        ))}
-        {world.yarns
-          .filter((y) => !g.today.collected.includes(y.id))
-          .map((y) => (
-            <Marker key={y.id} coordinate={ll(y.pos)} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
-              <View style={[st.yarn, { backgroundColor: YARN[y.color].hex }, (y.color === 'gold' || y.color === 'silver') && st.yarnRare]} />
-            </Marker>
-          ))}
-        {g.today.bugDone ? null : (
-          <Marker coordinate={ll(world.bug.pos)} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false} title="좀벌레">
-            <View style={st.bug} />
-          </Marker>
-        )}
-        {g.hidden && hasPet(g, 'dragon') ? (
-          <Marker coordinate={ll(g.hidden.pos)} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false} title={g.hidden.name}>
-            <View style={[st.bug, { backgroundColor: C.bad, width: 18, height: 18 }]} />
-          </Marker>
-        ) : null}
-        {g.hidden && !hasPet(g, 'dragon') && g.hidden.hint ? <Circle center={ll(g.hidden.hint)} radius={700} fillColor="rgba(194,65,59,0.16)" strokeColor="rgba(194,65,59,0.5)" /> : null}
-      </MapView>
+      <GameMap game={g} world={world} />
 
       <ScrollView contentContainerStyle={st.panel}>
         <Btn label="오늘 운동 가져오기" onPress={() => setPicker(true)} />
@@ -178,11 +151,7 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
-  map: { height: '42%' },
   panel: { padding: 16, gap: 14, paddingBottom: 32 },
-  yarn: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5, borderColor: '#fff' },
-  yarnRare: { width: 16, height: 16, borderRadius: 8 },
-  bug: { width: 14, height: 14, backgroundColor: C.ink, transform: [{ rotate: '45deg' }], borderWidth: 1.5, borderColor: '#fff' },
   chip: { borderWidth: 1, borderColor: C.line, backgroundColor: C.panel, borderRadius: 999, paddingHorizontal: 12, minHeight: 36, justifyContent: 'center' },
   quest: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   qTitle: { fontSize: 14, fontWeight: '600', color: C.ink },

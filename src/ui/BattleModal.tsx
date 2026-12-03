@@ -1,4 +1,4 @@
-import { Canvas, useFrame } from '@react-three/fiber/native';
+import { Canvas, useFrame } from '../three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { Modal, Text, View } from 'react-native';

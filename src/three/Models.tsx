@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber/native';
+import { useFrame } from './fiber';
 import { useRef } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import type { Group } from 'three';

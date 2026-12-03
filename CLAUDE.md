@@ -34,7 +34,10 @@ src/three/        회색 상자 3D 모델 (@react-three/fiber/native)
 src/ui/           공용 UI, 전투·요약 모달
 src/app/          화면 (Expo Router): 지도, 캐릭터, 크루
 src/assets-spec/  에셋 교체 규격 (docs/ASSET_SPEC.md 와 짝)
+web-preview/      웹 미리보기 전용 시작점과 묶기 스크립트. 아이폰 앱은 쓰지 않는다.
 ```
+
+웹 미리보기는 같은 화면·규칙 코드를 쓰되 지도(`GameMap.web.tsx`)와 3D 입구(`fiber.web.ts`)만 웹용으로 바꿔 끼운다.
 
 ## 지켜야 할 것
 
@@ -52,6 +55,7 @@ npm install
 npx expo start        # Expo Go로 실행 (지금 단계는 네이티브 빌드 없이 된다)
 npm test              # 규칙 테스트
 npm run typecheck
+npm run web-preview   # 폰 브라우저용 미리보기 묶기 → web-preview/dist
 ```
 
 ## 현재 상태 (v0)
