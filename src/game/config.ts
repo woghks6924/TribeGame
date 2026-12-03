@@ -1,0 +1,50 @@
+import type { PetType, ThemeId, Yarn, YarnColor } from './types';
+
+/**
+ * 밸런스 수치는 전부 여기에 모은다. 화면 코드에 숫자를 직접 쓰지 않는다.
+ * 지금 값은 그레이박스용 초안이다.
+ */
+export const CONFIG = {
+  pickupRadiusM: 80,
+  encounterExtraM: 30,
+  pinRadiusM: 150,
+  spawn: { spacingM: 350, chance: 0.55, jitterM: 70, goldChance: 0.06, randomCount: 20, rainChance: 0.25, silverCount: 6 },
+  xp: { perKm: 10, perTenMinOther: 4, bug: 5, hidden: 30, needPerLevel: 50 },
+  battle: { hearts: 3, counterEvery: 2, maxBlocks: 3, streakPerBlock: 2, bugHp: 4, hiddenBaseHp: 12, hiddenHpPerLevel: 2, hiddenDays: 3, hiddenChance: 0.4 },
+  white: { kmPerYarn: 2, minPerYarnOther: 30, exchangeRate: 2 },
+  pet: { maxLevel: 3, levelCost: 4 },
+  quest: { walkSteps: 3000, crewKm: 80 },
+  crew: { size: 5, mateRate: 0.5, seasonPetWins: 2 },
+} as const;
+
+export const YARN: Record<YarnColor, { name: string; where: string; hex: string }> = {
+  blue: { name: '파란 실', where: '한강', hex: '#3B82C4' },
+  green: { name: '초록 실', where: '남산', hex: '#4C9A5F' },
+  pink: { name: '분홍 실', where: '공원·호수', hex: '#D5709B' },
+  orange: { name: '주황 실', where: '도심', hex: '#DE7F3A' },
+  gold: { name: '금실', where: '드물게', hex: '#C99A1C' },
+  silver: { name: '은실', where: '비 오는 날', hex: '#8FA3B5' },
+  white: { name: '흰 실', where: '실내 운동·퀘스트', hex: '#FFFFFF' },
+};
+export const YARN_KEYS = Object.keys(YARN) as YarnColor[];
+export const emptyYarn = (): Yarn => ({ blue: 0, green: 0, pink: 0, orange: 0, gold: 0, silver: 0, white: 0 });
+
+export const PETS: Record<PetType, { name: string; cost: Partial<Yarn> | null; main: YarnColor; ability: string }> = {
+  shiba: { name: '시바', cost: { orange: 3, pink: 2 }, main: 'orange', ability: '실 줍는 범위가 넓어집니다' },
+  otter: { name: '수달', cost: { blue: 5 }, main: 'blue', ability: '파란 실을 두 배로 줍습니다' },
+  squirrel: { name: '다람쥐', cost: { green: 5 }, main: 'green', ability: '초록 실을 두 배로 줍습니다' },
+  tiger: { name: '호랑이', cost: { green: 4, gold: 1 }, main: 'green', ability: '한 타 피해 +1' },
+  dragon: { name: '용', cost: { silver: 2, gold: 2 }, main: 'silver', ability: '히든 몬스터 위치가 보입니다. 한 타 피해 +2' },
+  haechi: { name: '해치', cost: null, main: 'gold', ability: '시즌 한정. 범위가 조금 넓어지고 한 타 피해 +1' },
+};
+export const PET_TYPES = Object.keys(PETS) as PetType[];
+
+export const THEMES: Record<ThemeId, { name: string; desc: string; unit: string; keyring: string }> = {
+  dist: { name: '인당 평균 거리', desc: '러닝 거리 합계를 인원수로 나눕니다. 트레드밀도 인정합니다.', unit: 'km', keyring: '거리 키링' },
+  part: { name: '참여율', desc: '어떤 운동이든 한 번 할 때마다 1회입니다.', unit: '회', keyring: '개근 키링' },
+  explore: { name: '코스 개척', desc: '크루원마다 서로 다른 야외 코스를 몇 곳 떴는지 더합니다.', unit: '곳', keyring: '개척 키링' },
+  time: { name: '인당 운동 시간', desc: '모든 운동 시간을 더해 인원수로 나눕니다. 러닝을 쉬는 사람도 힘이 됩니다.', unit: '분', keyring: '시간 키링' },
+};
+export const THEME_ORDER: ThemeId[] = ['dist', 'part', 'explore', 'time'];
+export const OPP_NAMES = ['새벽한강단', '남산오르막', '잠실페이서즈', '성수러너스', '망원새벽반'];
+export const MATE_NAMES = ['지호', '서연', '민재', '하린'];

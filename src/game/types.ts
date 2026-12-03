@@ -1,0 +1,98 @@
+export type LatLng = { lat: number; lng: number };
+export type Rand = () => number;
+
+export type YarnColor = 'blue' | 'green' | 'pink' | 'orange' | 'gold' | 'silver' | 'white';
+export type Yarn = Record<YarnColor, number>;
+
+export type PetType = 'shiba' | 'otter' | 'squirrel' | 'tiger' | 'dragon' | 'haechi';
+export type Pet = { type: PetType; lv: number };
+
+/** 건강 앱·GPX 등 어떤 출처든 이 모양으로 바꿔서 게임에 넣는다. */
+export type Workout = {
+  id: string;
+  kind: 'run' | 'other';
+  indoor: boolean;
+  label: string;
+  distanceKm: number;
+  durationMin: number;
+  route?: LatLng[];
+};
+/** outdoor: 경로 있는 야외 러닝 / indoor: 트레드밀·경로 없는 러닝 / other: 그 밖의 운동 */
+export type Tier = 'outdoor' | 'indoor' | 'other';
+
+export type YarnSpawn = { id: string; pos: LatLng; color: YarnColor };
+export type Monster = {
+  id: string;
+  name: string;
+  pos: LatLng;
+  hp: number;
+  maxHp: number;
+  hidden: boolean;
+  daysLeft: number;
+  /** 히든 몬스터의 '낌새' 중심. 실제 위치에서 일부러 어긋나 있다. */
+  hint?: LatLng;
+};
+export type DayWorld = { day: number; rain: boolean; yarns: YarnSpawn[]; bug: Monster };
+
+export type BattleStep =
+  | { t: 'hit'; n: number; dmg: number; hp: number }
+  | { t: 'block' }
+  | { t: 'hurt'; hearts: number };
+export type BattleResult = {
+  monster: Monster;
+  win: boolean;
+  steps: BattleStep[];
+  hpLeft: number;
+  dmg: number;
+  hits: number;
+  reason: string;
+};
+
+export type Member = { name: string; km: number; minutes: number; workouts: number; areas: string[] };
+export type ThemeId = 'dist' | 'part' | 'explore' | 'time';
+export type Week = {
+  n: number;
+  theme: ThemeId;
+  oppName: string;
+  oppRate: number;
+  ours: Member[];
+  opp: Member[];
+  questDone: boolean;
+};
+
+export type GameState = {
+  day: number;
+  avatar: { level: number; xp: number; km: number; streak: number };
+  yarn: Yarn;
+  pets: Pet[];
+  /** 데려가는 펫의 인덱스. 없으면 -1 */
+  active: number;
+  keyrings: string[];
+  wins: number;
+  losses: number;
+  history: string[];
+  /** 지금까지 뜬 길. 지도에 옅게 남는다. */
+  knitRoutes: LatLng[][];
+  knitted: Record<string, number>;
+  hidden: Monster | null;
+  /** routes: 오늘 뜬 길의 수. knitRoutes의 마지막 N개가 오늘 것이다. */
+  today: { collected: string[]; imported: string[]; bugDone: boolean; didWorkout: boolean; routes: number };
+  quests: { walkDone: boolean; pin: string | null; pinDone: boolean; cheered: boolean; cheersReceived: number };
+  week: Week;
+  feed: string;
+};
+
+export type RunReport = {
+  workout: Workout;
+  tier: Tier;
+  yarn: Partial<Yarn>;
+  pinBonus: YarnColor | null;
+  battles: BattleResult[];
+  support: { dmg: number; killed: boolean } | null;
+  xp: number;
+  levelUps: number;
+  level: number;
+  streak: number;
+  hits: number;
+  questGold: boolean;
+};
