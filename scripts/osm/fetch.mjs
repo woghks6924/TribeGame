@@ -23,16 +23,32 @@ const query = `
 );
 out geom;`;
 
-const res = await fetch('https://overpass-api.de/api/interpreter', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-  body: 'data=' + encodeURIComponent(query),
-});
-if (!res.ok) {
-  console.error(`받기 실패: ${res.status} ${res.statusText}. 잠시 뒤 다시 하거나 구역을 줄인다.`);
+// Overpass 서버는 누가 요청하는지 밝히지 않으면(User-Agent) 406으로 거절한다.
+// 한 곳이 막히면 다음 서버로 넘어간다.
+const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const headers = {
+  'Content-Type': 'application/x-www-form-urlencoded',
+  Accept: 'application/json',
+  'User-Agent': 'TribeGame-map-bake/0.1 (https://github.com/woghks6924/TribeGame)',
+};
+let json = null;
+for (const url of SERVERS) {
+  try {
+    const res = await fetch(url, { method: 'POST', headers, body: 'data=' + encodeURIComponent(query) });
+    if (res.ok) {
+      json = await res.json();
+      console.log(`받음: ${new URL(url).host}`);
+      break;
+    }
+    console.warn(`${new URL(url).host}: ${res.status} ${res.statusText}. 다음 서버로 넘어갑니다.`);
+  } catch (e) {
+    console.warn(`${new URL(url).host}: ${e.message}. 다음 서버로 넘어갑니다.`);
+  }
+}
+if (!json) {
+  console.error('모든 서버에서 받지 못했습니다. 잠시 뒤 다시 하거나 구역을 줄입니다.');
   process.exit(1);
 }
-const json = await res.json();
 mkdirSync('data/osm', { recursive: true });
 const file = `data/osm/raw-${name}.json`;
 writeFileSync(file, JSON.stringify(json));
