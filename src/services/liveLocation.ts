@@ -46,9 +46,16 @@ export function joystickLocation(startAt: LatLng): LocationSource {
       joystick.x = 0;
       joystick.y = 0;
       onFix({ pos, speedKmh: 0 });
+      let moving = false;
       const timer = setInterval(() => {
         const mag = Math.hypot(joystick.x, joystick.y);
-        if (mag < 0.15) return;
+        if (mag < 0.15) {
+          // 손을 떼면 한 번 '멈춤'을 알린다. 캐릭터가 제자리 동작으로 돌아간다.
+          if (moving) onFix({ pos, speedKmh: 0 });
+          moving = false;
+          return;
+        }
+        moving = true;
         const speedKmh = joystick.run ? 9 : 4;
         const stepM = (speedKmh / 3.6) * 0.1 * 30;
         pos = moveMeters(pos, (joystick.x / mag) * stepM, (joystick.y / mag) * stepM);

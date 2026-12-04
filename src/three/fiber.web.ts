@@ -1,1 +1,1 @@
-export { Canvas, useFrame } from '@react-three/fiber';
+export { Canvas, useFrame, useLoader } from '@react-three/fiber';

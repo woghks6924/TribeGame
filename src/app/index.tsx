@@ -87,7 +87,7 @@ export default function MapScreen() {
     <SafeAreaView style={st.screen} edges={['top']}>
       <View style={st.stage}>
         {view === '3d' ? (
-          <World3D game={g} world={world} me={live.me ?? home} heading={live.heading} mode={live.on ? mode : 'idle'} onTapYarn={liveTap} onTapBug={() => setLiveBattle(liveFight())} />
+          <World3D game={g} world={world} me={live.me ?? home} heading={live.heading} mode={live.on && live.speedKmh >= 0.5 ? mode : 'idle'} onTapYarn={liveTap} onTapBug={() => setLiveBattle(liveFight())} />
         ) : (
           <GameMap game={g} world={world} me={live.me} />
         )}

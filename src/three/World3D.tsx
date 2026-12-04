@@ -69,7 +69,6 @@ function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug }: Props
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     if (bob.current) bob.current.position.y = 0.15 + Math.sin(t * 2.4) * 0.15;
-    if (player.current) player.current.position.y = mode === 'walk' || mode === 'run' ? Math.abs(Math.sin(t * (mode === 'run' ? 11 : 7))) * 0.14 : 0;
     if (ring.current) ring.current.scale.setScalar(1 + Math.sin(t * 3) * 0.03);
   });
 
@@ -195,7 +194,7 @@ function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug }: Props
         </mesh>
       </group>
       <group ref={player} rotation={[0, Math.PI - heading, 0]} scale={1.5}>
-        <Avatar keyring={g.keyrings.length > 0} />
+        <Avatar keyring={g.keyrings.length > 0} motion={mode === 'run' ? 'run' : mode === 'walk' ? 'walk' : 'idle'} />
         {pet ? (
           <group position={[1.1, 0, -0.5]}>
             <PetModel type={pet.type} />

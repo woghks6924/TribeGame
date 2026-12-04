@@ -1,0 +1,91 @@
+import { Component, Suspense, useEffect, useMemo } from 'react';
+import type { ReactNode } from 'react';
+import { AnimationMixer, Box3, Group, LoopOnce, LoopRepeat, Mesh, MeshLambertMaterial, SphereGeometry } from 'three';
+import type { AnimationAction, AnimationClip } from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { ASSET_SPEC } from '../assets-spec/spec';
+import type { Clip } from '../assets-spec/spec';
+import { useFrame, useLoader } from './fiber';
+import { MODEL_FILES } from './modelFiles';
+
+/** 지금 모델에 없는 동작은 있는 것으로 대신한다. 동작이 추가되면 이 표는 저절로 안 쓰인다. */
+const FALLBACK: Partial<Record<Clip, Clip>> = { attack: 'run', hit: 'idle', win: 'idle', lose: 'idle', walk: 'idle', run: 'walk' };
+
+type Built = { root: Group; mixer: AnimationMixer; actions: Map<string, AnimationAction> };
+
+function build(gltfScene: Group, clips: AnimationClip[], keyring: boolean): Built {
+  // 같은 모델을 여러 화면(탐험, 캐릭터, 전투)에서 동시에 쓰므로 뼈대까지 복제한다.
+  const model = cloneSkinned(gltfScene) as Group;
+  model.updateMatrixWorld(true);
+  // 키를 규격(1.8m)에 맞추고 발바닥을 바닥(y=0)에 둔다. 모델마다 단위가 달라서 불러올 때 잰다.
+  const box = new Box3().setFromObject(model, true);
+  const height = box.max.y - box.min.y || 1;
+  const s = ASSET_SPEC.avatar.height / height;
+  model.scale.multiplyScalar(s);
+  model.position.y -= box.min.y * s;
+  if (keyring) {
+    // 소켓은 뼈 단위(cm) 안에 있다. 지름 약 8cm 공.
+    model.getObjectByName('socket_hip_R')?.add(new Mesh(new SphereGeometry(4, 12, 10), new MeshLambertMaterial({ color: '#C99A1C' })));
+  }
+  const root = new Group();
+  root.add(model);
+  const mixer = new AnimationMixer(model);
+  const actions = new Map<string, AnimationAction>();
+  for (const c of clips) actions.set(c.name, mixer.clipAction(c));
+  return { root, mixer, actions };
+}
+
+function pick(actions: Map<string, AnimationAction>, clip: Clip): AnimationAction | undefined {
+  let c: Clip | undefined = clip;
+  for (let i = 0; i < 3 && c; i++) {
+    const a = actions.get(c);
+    if (a) return a;
+    c = FALLBACK[c];
+  }
+  return actions.get('idle') ?? actions.values().next().value;
+}
+
+function Loaded({ motion, keyring, once }: { motion: Clip; keyring: boolean; once?: boolean }) {
+  const gltf = useLoader(GLTFLoader, MODEL_FILES.avatar as string) as unknown as { scene: Group; animations: AnimationClip[] };
+  const built = useMemo(() => build(gltf.scene, gltf.animations, keyring), [gltf, keyring]);
+
+  useEffect(() => {
+    const next = pick(built.actions, motion);
+    if (!next) return;
+    for (const a of built.actions.values()) if (a !== next && a.isRunning()) a.fadeOut(0.2);
+    next.reset();
+    next.setLoop(once ? LoopOnce : LoopRepeat, once ? 1 : Infinity);
+    next.clampWhenFinished = !!once;
+    next.fadeIn(0.2).play();
+  }, [built, motion, once]);
+
+  useEffect(() => () => void built.mixer.stopAllAction(), [built]);
+  useFrame((_, dt) => built.mixer.update(Math.min(dt, 0.1)));
+  return <primitive object={built.root} />;
+}
+
+/** 모델을 못 불러오면 회색 상자로 돌아간다. 화면이 통째로 죽지 않게 하는 안전망. */
+class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(e: unknown) {
+    console.warn('아바타 모델을 불러오지 못해 회색 상자로 대신합니다', e);
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+/** 생성 에셋 아바타. 불러오는 동안과 실패했을 때는 fallback(회색 상자)을 보여준다. */
+export function AvatarModel({ motion, keyring, once, fallback }: { motion: Clip; keyring: boolean; once?: boolean; fallback: ReactNode }) {
+  return (
+    <Fallback fallback={fallback}>
+      <Suspense fallback={fallback}>
+        <Loaded motion={motion} keyring={keyring} once={once} />
+      </Suspense>
+    </Fallback>
+  );
+}

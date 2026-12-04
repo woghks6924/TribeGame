@@ -1,7 +1,7 @@
 # TRI.BE Race
 
 러닝크루용 iOS 앱. 달린 기록을 가져와 지도 위의 실을 줍고, 그 실로 펫을 뜨고, 크루끼리 주간 대항전을 한다.
-지금은 **그레이박스 단계**다. 회색 상자 모델과 가짜 데이터로 재미를 먼저 확인하고, 화풍과 에셋은 나중에 정한다.
+지금은 **그레이박스에서 에셋으로 넘어가는 단계**다. 화풍은 아트토이로 정했고 아바타는 생성 에셋이 들어갔다. 펫·몬스터·건물은 아직 회색 상자다.
 
 Expo·React Native API를 쓰기 전에는 `AGENTS.md`의 지침대로 설치된 SDK 버전의 문서를 먼저 확인한다.
 
@@ -36,7 +36,8 @@ src/game/         게임 규칙. 순수 TypeScript. React·Expo를 import하지 
   engine.ts       상태를 바꾸는 유일한 곳. 전부 (상태) => 새 상태
 src/services/     바깥 세계와 닿는 문. 위치·지형 타일(tileSource)은 실제 구현, 운동 기록·걸음 수는 아직 가짜.
 src/state/        zustand 저장소. AsyncStorage에 저장
-src/three/        회색 상자 3D 모델 (@react-three/fiber/native)
+src/three/        3D. AvatarModel(생성 에셋 GLB, 실패하면 회색 상자), 나머지는 회색 상자 (@react-three/fiber/native)
+assets/models/    앱에 묶는 3D 모델. scripts/assets/prepare-avatar.mjs 로 다듬은 결과
 src/ui/           공용 UI, 전투·요약 모달
 src/app/          화면 (Expo Router): 지도, 캐릭터, 크루
 src/assets-spec/  에셋 교체 규격 (docs/ASSET_SPEC.md 와 짝)
@@ -79,4 +80,4 @@ npm run web-preview   # 폰 브라우저용 미리보기 묶기 → web-preview/
 4. 서버(Supabase 예정): 크루, 크루원 기록, 대항전 매칭. `crew.ts` 의 `simulateOthersDay` 를 실제 데이터로 바꾼다.
 5. 서울 지형: `node scripts/osm/seoul.mjs` 로 서울 전체를 굽고 Supabase 에 올린 뒤 `.env.local` 에 주소를 넣는다. 앱 안 OSM 출처 표기, 트랙 전용 실. `docs/MAP_DATA.md`.
 6. 스토리 공유 카드.
-7. 에셋 교체: `docs/ASSET_SPEC.md` 규격으로 아바타 1개를 끝까지 통과시켜 본 뒤 규격을 확정한다.
+7. 에셋: 아바타는 들어갔다(`docs/ASSET_SPEC.md`). 다음은 펫 6종·몬스터 2종(리깅 없음), 아바타 전투 동작(attack·hit·win·lose). **아이폰에서 GLB 로딩은 아직 확인 전이다**(웹 미리보기에서는 동작).

@@ -18,7 +18,9 @@ await build({
   jsx: 'automatic',
   alias: { 'react-native': 'react-native-web' },
   resolveExtensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.jsx', '.js', '.json'],
-  loader: { '.js': 'jsx' },
+  // 3D 모델은 app.js 옆에 파일로 내보내고, 코드에는 그 파일 주소가 들어간다.
+  loader: { '.js': 'jsx', '.glb': 'file' },
+  assetNames: '[name]-[hash]',
   define: { 'process.env.EXPO_PUBLIC_TILE_BASE_URL': '""', 'process.env.NODE_ENV': '"production"', 'process.env.EXPO_OS': '"web"', __DEV__: 'false', global: 'globalThis' },
   logLevel: 'info',
 });

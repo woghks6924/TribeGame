@@ -3,6 +3,8 @@ import { useRef } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import type { Group } from 'three';
 import { ASSET_SPEC } from '../assets-spec/spec';
+import type { Clip } from '../assets-spec/spec';
+import { AvatarModel } from './AvatarModel';
 import type { PetType } from '../game';
 
 /**
@@ -37,10 +39,24 @@ export function Floor() {
 }
 
 const HOOD = '#3449C4';
-export function Avatar({ keyring = false, groupRef }: { keyring?: boolean; groupRef?: RefObject<Group | null> }) {
+
+/**
+ * 아바타. 생성 에셋(assets/models/avatar_base_v1.glb)을 쓰고, 불러오는 중이거나 실패하면 회색 상자를 보여준다.
+ * motion: 규격 동작 이름. once: 한 번만 하고 마지막 자세로 멈춤(공격, 승리 등).
+ */
+export function Avatar({ keyring = false, groupRef, motion = 'idle', once }: { keyring?: boolean; groupRef?: RefObject<Group | null>; motion?: Clip; once?: boolean }) {
+  return (
+    <group ref={groupRef}>
+      <AvatarModel motion={motion} keyring={keyring} once={once} fallback={<BoxAvatar keyring={keyring} />} />
+    </group>
+  );
+}
+
+/** 회색 상자 아바타 (그레이박스). 크기와 원점은 ASSET_SPEC 을 따른다. */
+export function BoxAvatar({ keyring = false }: { keyring?: boolean }) {
   const s = ASSET_SPEC.avatar.height / 2.02;
   return (
-    <group ref={groupRef} scale={s}>
+    <group scale={s}>
       <Box size={[0.5, 0.6, 0.32]} at={[0, 0.95, 0]} color="#9AA2AA" />
       <Box size={[0.16, 0.5, 0.16]} at={[-0.33, 0.95, 0]} color="#8A929A" />
       <Box size={[0.16, 0.5, 0.16]} at={[0.33, 0.95, 0]} color="#8A929A" />
