@@ -7,7 +7,7 @@ import { useStore } from '../state/store';
 import { Avatar, Lights, PetModel, Shadow, Turntable } from '../three/Models';
 import { Stage } from '../ui/Stage';
 import { Btn, Card, Cost, Frame, H, Icon, Pill, Ribbon, StatusHeader, Sub, s } from '../ui/bits';
-import { CHAR_PORTRAIT, KEYRING_ICON, PET_PORTRAIT, UI } from '../ui/images';
+import { CHAR_PORTRAIT, EQUIP_ICON, KEYRING_ICON, PET_PORTRAIT, UI } from '../ui/images';
 import type { IconName } from '../ui/images';
 import { C } from '../ui/theme';
 
@@ -76,9 +76,7 @@ export default function CharacterScreen() {
           <H>장비</H>
           <View style={st.slots}>
             <View style={st.slot}>
-              <Frame size={64} color={C.accent}>
-                <Icon name="figure" size={46} />
-              </Frame>
+              <Frame source={EQUIP_ICON.hoodie} size={64} color={C.accent} />
               <Text style={st.slotName}>크루 후드</Text>
               <Text style={st.slotSub}>{g.wins ? `승리 패치 ${g.wins}` : '기본'}</Text>
             </View>
@@ -97,6 +95,19 @@ export default function CharacterScreen() {
                 <Text style={st.slotSub}>대항전 승리 보상</Text>
               </View>
             )}
+            {(
+              [
+                ['shoes', '러닝화'],
+                ['headband', '헤어밴드'],
+                ['backpack', '배낭'],
+              ] as const
+            ).map(([k, name]) => (
+              <View key={k} style={st.slot}>
+                <Frame source={EQUIP_ICON[k]} size={64} locked />
+                <Text style={st.slotName}>{name}</Text>
+                <Text style={st.slotSub}>곧 추가</Text>
+              </View>
+            ))}
           </View>
         </Card>
 

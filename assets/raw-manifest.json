@@ -220,6 +220,116 @@
    "id": "base",
    "kind": "portrait",
    "watermark": true
+  },
+  {
+   "file": "set2/bg_arena.png",
+   "id": "bg_arena",
+   "kind": "ui"
+  },
+  {
+   "file": "set2/bg_club.png",
+   "id": "bg_club",
+   "kind": "ui"
+  },
+  {
+   "file": "set2/eq_backpack.png",
+   "id": "eq_backpack",
+   "kind": "icon"
+  },
+  {
+   "file": "set2/eq_headband.png",
+   "id": "eq_headband",
+   "kind": "icon"
+  },
+  {
+   "file": "set2/eq_hoodie.png",
+   "id": "eq_hoodie",
+   "kind": "icon"
+  },
+  {
+   "file": "set2/eq_shoes.png",
+   "id": "eq_shoes",
+   "kind": "icon"
+  },
+  {
+   "file": "set2/icon_bolt.png",
+   "id": "bolt",
+   "kind": "icon"
+  },
+  {
+   "file": "set2/icon_chest.png",
+   "id": "chest",
+   "kind": "icon"
+  },
+  {
+   "file": "set2/icon_chest_open.png",
+   "id": "chest_open",
+   "kind": "icon"
+  },
+  {
+   "file": "set2/icon_gear.png",
+   "id": "gear",
+   "kind": "icon"
+  },
+  {
+   "file": "set2/icon_heart.png",
+   "id": "heart",
+   "kind": "icon"
+  },
+  {
+   "file": "set2/icon_lock.png",
+   "id": "lock",
+   "kind": "icon"
+  },
+  {
+   "file": "set2/icon_star.png",
+   "id": "star",
+   "kind": "icon"
+  },
+  {
+   "file": "set2/icon_steps.png",
+   "id": "steps",
+   "kind": "icon"
+  },
+  {
+   "file": "set2/icon_yarn_white.png",
+   "id": "yarn_white",
+   "kind": "icon"
+  },
+  {
+   "file": "set2/prop_bench.png",
+   "id": "bench",
+   "kind": "prop"
+  },
+  {
+   "file": "set2/prop_bridge.png",
+   "id": "bridge",
+   "kind": "prop"
+  },
+  {
+   "file": "set2/prop_bus_stop.png",
+   "id": "bus_stop",
+   "kind": "prop"
+  },
+  {
+   "file": "set2/prop_fountain.png",
+   "id": "fountain",
+   "kind": "prop"
+  },
+  {
+   "file": "set2/prop_store.png",
+   "id": "store",
+   "kind": "prop"
+  },
+  {
+   "file": "set2/prop_tree_pine.png",
+   "id": "tree_pine",
+   "kind": "prop"
+  },
+  {
+   "file": "set2/prop_tree_round.png",
+   "id": "tree_round",
+   "kind": "prop"
   }
  ],
  "skipped": [

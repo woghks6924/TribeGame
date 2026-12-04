@@ -105,9 +105,9 @@ export default function MapScreen() {
         )}
         <View style={st.side}>
           <RoundBtn icon="map" label={view === '3d' ? '전체 지도' : '3D 탐험'} onPress={() => setView(view === '3d' ? 'map' : '3d')} />
-          <RoundBtn icon="gift" label="퀘스트" badge={boxReady ? '!' : undefined} onPress={() => setQuest(true)} />
+          <RoundBtn icon="chest" label="퀘스트" badge={boxReady ? '!' : undefined} onPress={() => setQuest(true)} />
           <RoundBtn icon="knit" label="운동 기록" onPress={() => setPicker(true)} />
-          <RoundBtn icon="paw" label="메뉴" onPress={() => setMenu(true)} />
+          <RoundBtn icon="gear" label="메뉴" onPress={() => setMenu(true)} />
         </View>
         <View style={st.hud} pointerEvents="none">
           <View style={st.profile}>
@@ -125,7 +125,7 @@ export default function MapScreen() {
             </View>
           </View>
           <View style={s.wrap}>
-            <HudChip icon={<Icon name="fist" size={20} />} text={`${g.storedHits}`} label="쌓아둔 타수" />
+            <HudChip icon={<Icon name="bolt" size={20} />} text={`${g.storedHits}`} label="쌓아둔 타수" />
             <HudChip icon={<YarnIcon color="white" size={20} />} text={`${g.yarn.white}`} label="흰 실" />
             <HudChip icon={<Icon name="lint" size={20} />} text={`${g.lint}/${CONFIG.lint.perWhite}`} label="실밥" />
           </View>
@@ -248,7 +248,7 @@ export default function MapScreen() {
             </View>
       <ScrollView contentContainerStyle={st.panel}>
         <Card style={{ alignItems: 'center', borderColor: boxReady ? C.gold : C.line }}>
-          <Image source={ICON.gift} style={{ width: 96, height: 96, opacity: g.today.boxOpened && !boxGot ? 0.4 : 1 }} />
+          <Image source={g.today.boxOpened ? ICON.chestOpen : ICON.chest} style={{ width: 110, height: 110, opacity: g.today.boxOpened && !boxGot ? 0.45 : 1 }} />
           <Stars n={stars} size={26} />
           {boxGot ? (
             <>

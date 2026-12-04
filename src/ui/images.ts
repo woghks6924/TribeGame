@@ -16,6 +16,21 @@ import iMap from '../../assets/icons/map.png';
 import iPaw from '../../assets/icons/paw.png';
 import iShop from '../../assets/icons/shop_bag.png';
 import iTrophy from '../../assets/icons/trophy.png';
+import iBolt from '../../assets/icons/bolt.png';
+import iChest from '../../assets/icons/chest.png';
+import iChestOpen from '../../assets/icons/chest_open.png';
+import iGear from '../../assets/icons/gear.png';
+import iHeart from '../../assets/icons/heart.png';
+import iLock from '../../assets/icons/lock.png';
+import iStar from '../../assets/icons/star.png';
+import iSteps from '../../assets/icons/steps.png';
+import eBackpack from '../../assets/icons/eq_backpack.png';
+import eHeadband from '../../assets/icons/eq_headband.png';
+import eHoodie from '../../assets/icons/eq_hoodie.png';
+import eShoes from '../../assets/icons/eq_shoes.png';
+import yWhite from '../../assets/icons/yarn_white.png';
+import bgArena from '../../assets/ui/bg_arena.jpg';
+import bgClub from '../../assets/ui/bg_club.jpg';
 import yBlue from '../../assets/icons/yarn_blue.png';
 import yGold from '../../assets/icons/yarn_gold.png';
 import yGreen from '../../assets/icons/yarn_green.png';
@@ -58,11 +73,23 @@ export const ICON = {
   paw: img(iPaw),
   shop: img(iShop),
   trophy: img(iTrophy),
+  bolt: img(iBolt),
+  chest: img(iChest),
+  chestOpen: img(iChestOpen),
+  gear: img(iGear),
+  heart: img(iHeart),
+  lock: img(iLock),
+  star: img(iStar),
+  steps: img(iSteps),
 } as const;
+
+/** 장비 그림. 지금은 크루 후드만 실제로 가진다. 나머지는 곧 추가될 칸으로 보여준다. */
+export const EQUIP_ICON = { hoodie: img(eHoodie), shoes: img(eShoes), headband: img(eHeadband), backpack: img(eBackpack) } as const;
 export type IconName = keyof typeof ICON;
 
-/** 실 아이콘. 흰 실은 그림이 없어서 화면에서 흰 공으로 그린다(src/ui/bits 의 YarnIcon). */
-export const YARN_ICON: Partial<Record<YarnColor, ImageSourcePropType>> = {
+/** 실 아이콘 */
+export const YARN_ICON: Record<YarnColor, ImageSourcePropType> = {
+  white: img(yWhite),
   blue: img(yBlue),
   green: img(yGreen),
   pink: img(yPink),
@@ -79,7 +106,7 @@ export const KEYRING_ICON: Record<ThemeId, ImageSourcePropType> = {
 };
 
 /** 배경과 부품 (assets/ui) */
-export const UI = { showcase: img(bgShowcase), shop: img(bgShop), soft: img(bgSoft), ribbon: img(kitRibbon) } as const;
+export const UI = { showcase: img(bgShowcase), shop: img(bgShop), soft: img(bgSoft), arena: img(bgArena), club: img(bgClub), ribbon: img(kitRibbon) } as const;
 
 /** 캐릭터 고르기용 상반신 초상화 (scripts/assets/icons.mjs 가 만든다) */
 export const CHAR_PORTRAIT: Record<AvatarSkin, ImageSourcePropType> = {

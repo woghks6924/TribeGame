@@ -1,9 +1,9 @@
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ImageBackground, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CONFIG, THEMES, cheer, hasPet, teamScore } from '../game';
 import { useStore } from '../state/store';
 import { Bar, Btn, Card, H, Icon, KV, Pill, Ribbon, StatusHeader, Sub, YarnIcon, s } from '../ui/bits';
-import { ICON, KEYRING_ICON } from '../ui/images';
+import { ICON, KEYRING_ICON, UI } from '../ui/images';
 import { C } from '../ui/theme';
 
 export default function CrewScreen() {
@@ -23,6 +23,9 @@ export default function CrewScreen() {
     <SafeAreaView style={st.screen} edges={['top']}>
       <StatusHeader />
       <ScrollView contentContainerStyle={st.body}>
+        <ImageBackground source={UI.club} resizeMode="cover" style={st.club} imageStyle={{ borderRadius: 19 }}>
+          <Ribbon title="TRI.BE 크루" width={240} />
+        </ImageBackground>
         <Card style={{ alignItems: 'center' }}>
           <Ribbon title={th.name} width={250} />
           <Sub>
@@ -114,6 +117,7 @@ export default function CrewScreen() {
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
   body: { padding: 14, gap: 14, paddingBottom: 32 },
+  club: { height: 150, borderRadius: 22, borderWidth: 3, borderBottomWidth: 6, borderColor: C.shade, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 8, backgroundColor: C.cream },
   vs: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 8 },
   side: { flex: 1, alignItems: 'center' },
   team: { fontSize: 14, fontWeight: '800', color: C.mute },

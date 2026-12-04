@@ -55,7 +55,9 @@ async function cutout(file, watermark = false) {
 }
 
 async function icon(src, out, watermark = false) {
-  const cut = await (await cutout(src, watermark)).toBuffer();
+  // cutout.py(AI 배경 지우기) 결과가 있으면 그것을 쓴다.
+  const ai = src.replace(`${RAW}/`, `${RAW}/.cut/`);
+  const cut = existsSync(ai) ? await sharp(ai).ensureAlpha().png().toBuffer() : await (await cutout(src, watermark)).toBuffer();
   const trimmed = await sharp(cut).trim({ threshold: 1 }).toBuffer();
   const fit = await sharp(trimmed).resize(SAFE, SAFE, { fit: 'inside' }).toBuffer();
   const meta = await sharp(fit).metadata();

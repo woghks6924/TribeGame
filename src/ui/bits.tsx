@@ -80,16 +80,9 @@ export function Bar({ value, max, color = C.accent, height = 12 }: { value: numb
 export function Icon({ name, size = 28 }: { name: IconName; size?: number }) {
   return <Image source={ICON[name]} style={{ width: size, height: size }} />;
 }
-/** 실 아이콘. 흰 실은 그림이 없어서 흰 공으로 그린다. */
+/** 실 아이콘 */
 export function YarnIcon({ color, size = 28 }: { color: YarnColor; size?: number }) {
-  const src = YARN_ICON[color];
-  if (src) return <Image source={src} style={{ width: size, height: size }} />;
-  const d = size * 0.72;
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: d, height: d, borderRadius: d / 2, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: C.shade }} />
-    </View>
-  );
+  return <Image source={YARN_ICON[color]} style={{ width: size, height: size }} />;
 }
 /** 아이콘 + 숫자. need 가 있으면 "가진 수/필요한 수"로 보여주고 모자라면 빨갛게. */
 export function YarnCount({ color, n, need, size = 24 }: { color: YarnColor; n: number; need?: number; size?: number }) {
@@ -145,12 +138,24 @@ export function RoundBtn({ icon, label, onPress, badge }: { icon: IconName; labe
   );
 }
 
-export function Stars({ n, of = 3, size = 20 }: { n: number; of?: number; size?: number }) {
+/** 별 아이콘 n 개. 못 채운 별은 흐리게. */
+export function Stars({ n, of = 3, size = 26 }: { n: number; of?: number; size?: number }) {
   return (
-    <Text accessibilityLabel={`${of}개 중 ${n}개`} style={{ fontSize: size, letterSpacing: 2 }}>
-      <Text style={{ color: C.gold }}>{'★'.repeat(n)}</Text>
-      <Text style={{ color: C.shade }}>{'★'.repeat(Math.max(0, of - n))}</Text>
-    </Text>
+    <View style={s.row} accessibilityLabel={`${of}개 중 ${n}개`}>
+      {Array.from({ length: of }, (_, i) => (
+        <Image key={i} source={ICON.star} style={{ width: size, height: size, opacity: i < n ? 1 : 0.22 }} />
+      ))}
+    </View>
+  );
+}
+/** 하트 아이콘 n 개 (전투 기력) */
+export function Hearts({ n, of = 3, size = 22 }: { n: number; of?: number; size?: number }) {
+  return (
+    <View style={[s.row, { gap: 2 }]} accessibilityLabel={`기력 ${n}/${of}`}>
+      {Array.from({ length: of }, (_, i) => (
+        <Image key={i} source={ICON.heart} style={{ width: size, height: size, opacity: i < n ? 1 : 0.2 }} />
+      ))}
+    </View>
   );
 }
 
@@ -161,7 +166,7 @@ export function Frame({ source, size = 64, color = C.shade, locked, children }: 
     <View pointerEvents="none" style={{ width: size, height: size, borderRadius: size * 0.26, borderWidth: 3, borderColor: color, backgroundColor: C.cream, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
       {source ? <Image source={source} style={{ width: '100%', height: '100%', opacity: locked ? 0.28 : 1 }} /> : null}
       {children}
-      {locked ? <Text style={{ position: 'absolute', fontSize: size * 0.42, fontWeight: '900', color: C.mute }}>?</Text> : null}
+      {locked ? <Image source={ICON.lock} style={{ position: 'absolute', width: size * 0.42, height: size * 0.42, right: 2, bottom: 2 }} /> : null}
     </View>
   );
 }

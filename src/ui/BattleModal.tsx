@@ -7,7 +7,7 @@ import type { BattleResult, Pet } from '../game';
 import { Avatar, Lights, MonsterModel, PetModel, Shadow } from '../three/Models';
 import { Stage } from './Stage';
 import { UI } from './images';
-import { Bar, Btn, KV, s } from './bits';
+import { Bar, Btn, Hearts, s } from './bits';
 import { C } from './theme';
 
 type Pulse = { lunge: number; shake: number; back: number };
@@ -94,7 +94,7 @@ export function BattleModal({ battle, pet, workoutLabel, onDone }: { battle: Bat
             {battle.monster.hidden ? '히든 몬스터 등장: ' : '몬스터 등장: '}
             {battle.monster.name}
           </Text>
-          <Stage image={UI.soft} height={220} eye={[0, 2.0, 6.6]} look={0.85}>
+          <Stage image={UI.arena} height={220} eye={[0, 2.0, 6.6]} look={0.85}>
             <Scene pulse={pulse} pet={pet} hidden={battle.monster.hidden} beaten={finished && battle.win} />
           </Stage>
           <View style={s.row}>
@@ -106,7 +106,10 @@ export function BattleModal({ battle, pet, workoutLabel, onDone }: { battle: Bat
               {hp}/{battle.monster.maxHp}
             </Text>
           </View>
-          <KV k="내 기력" v={'♥'.repeat(hearts) + '♡'.repeat(3 - hearts)} />
+          <View style={[s.row, { justifyContent: 'space-between' }]}>
+            <Text style={{ fontSize: 14, fontWeight: '800', color: C.ink }}>내 기력</Text>
+            <Hearts n={hearts} />
+          </View>
           <View style={{ minHeight: 84, gap: 2 }}>
             {lines.slice(-4).map((l, i, a) => (
               <Text key={`${i}-${l}`} style={{ fontSize: 13, color: C.ink, fontWeight: i === a.length - 1 ? '700' : '400' }}>
