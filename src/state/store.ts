@@ -2,10 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { Vibration } from 'react-native';
-import { CONFIG, genDay, importWorkout, initialState, liveFightBug, liveModeOf, liveTapYarn, liveTick, startDay } from '../game';
+import { CONFIG, genDay, tilesVersion, importWorkout, initialState, liveFightBug, liveModeOf, liveTapYarn, liveTick, startDay } from '../game';
 import type { BattleResult, DayWorld, GameState, LatLng, RunReport, Workout } from '../game';
 import { metersBetween, toXY } from '../game/geo';
 import type { Fix, LocationSource, Stop } from '../services/liveLocation';
+import { ensureTilesAround } from '../services/tileSource';
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 export const realDay = () => Math.floor((Date.now() + KST_OFFSET_MS) / 86_400_000);
@@ -18,6 +19,10 @@ let stopLive: Stop | null = null;
 let lastFixAt = 0;
 
 type Store = {
+  /** 지형 타일이 새로 들어올 때마다 오른다. 화면은 이걸 구독해서 다시 그린다. */
+  mapVersion: number;
+  /** p 주변 지형 타일을 서버에서 받는다(없으면 아무것도 안 함). */
+  loadTilesAround: (p: LatLng) => void;
   live: Live;
   liveStart: (source: LocationSource) => Promise<void>;
   liveStop: (note?: string) => void;
@@ -36,7 +41,7 @@ type Store = {
   reset: () => void;
 };
 
-let worldCache: DayWorld | null = null;
+let worldCache: { day: number; version: number; world: DayWorld } | null = null;
 
 export const useStore = create<Store>()(
   persist(
@@ -46,8 +51,15 @@ export const useStore = create<Store>()(
       today: () => realDay() + get().devOffset,
       world: () => {
         const day = get().game.day;
-        if (!worldCache || worldCache.day !== day) worldCache = genDay(day);
-        return worldCache;
+        const version = tilesVersion();
+        if (!worldCache || worldCache.day !== day || worldCache.version !== version) worldCache = { day, version, world: genDay(day) };
+        return worldCache.world;
+      },
+      mapVersion: 0,
+      loadTilesAround: (p) => {
+        ensureTilesAround(p).then((added) => {
+          if (added) set({ mapVersion: tilesVersion() });
+        });
       },
       sync: () => set((s) => ({ game: startDay(s.game, realDay() + s.devOffset, Math.random) })),
       act: (fn) => set((s) => ({ game: fn(s.game) })),
@@ -83,6 +95,7 @@ export const useStore = create<Store>()(
           const d = live.me && stepM > 1 ? toXY(f.pos, live.me) : null;
           const heading = d ? Math.atan2(d.x, d.y) : live.heading;
           set({ game: state, live: { ...live, me: f.pos, speedKmh, sessionKm, heading } });
+          get().loadTilesAround(f.pos);
         };
         stopLive = await source.start(onFix, (message) => get().liveStop(message));
       },

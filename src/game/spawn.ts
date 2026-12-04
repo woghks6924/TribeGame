@@ -37,6 +37,8 @@ export function genDay(day: number): DayWorld {
   for (const t of allTiles()) {
     const tr = seeded((Math.imul(day, 2654435761) ^ Math.imul(t.tx, 73856093) ^ Math.imul(t.ty, 19349663)) >>> 0);
     let carry = tr() * s.tileSpacingM;
+    // 번호를 타일 안에서만 매긴다. 다른 타일이 나중에 받아져도 이 타일의 실 ID는 그대로다.
+    let n = 0;
     for (const line of t.paths) {
       for (let i = 0; i < line.length - 1; i++) {
         const [ax, ay] = line[i];
@@ -47,7 +49,7 @@ export function genDay(day: number): DayWorld {
           const p = latLngOf(ax + (bx - ax) * u, ay + (by - ay) * u);
           const roll = tr();
           const gold = tr() < s.goldChance;
-          if (roll < s.tileChance && !isWater(p)) yarns.push({ id: `${day}-t${t.key}-${yarns.length}`, pos: p, color: gold ? 'gold' : zoneOf(p) });
+          if (roll < s.tileChance && !isWater(p)) yarns.push({ id: `${day}-t${t.key}-${n++}`, pos: p, color: gold ? 'gold' : zoneOf(p) });
           carry += s.tileSpacingM;
         }
         carry -= seg;

@@ -45,3 +45,6 @@ web-preview/dist/
 
 # 오픈스트리트맵 원본 (올리지 않는다)
 data/osm/
+
+# 구운 서울 타일 (Supabase 에 올린다. 저장소에는 올리지 않는다)
+data/tiles/

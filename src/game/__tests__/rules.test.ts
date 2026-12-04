@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, SAMPLE_RUNS, allTiles, isWater, mapZoneAt, zoneOf, lintAround, liveFightBug, liveModeOf, liveTapYarn, liveTick, cheer, completeWalk, creditOf, exchangeWhite, genDay, importWorkout, initialState, knitPet, seeded, setPin, simulateBattle, startDay, teamScore, tierOf } from '..';
+import { CONFIG, SAMPLE_RUNS, addTile, hasTile, tilesVersion, allTiles, isWater, mapZoneAt, zoneOf, lintAround, liveFightBug, liveModeOf, liveTapYarn, liveTick, cheer, completeWalk, creditOf, exchangeWhite, genDay, importWorkout, initialState, knitPet, seeded, setPin, simulateBattle, startDay, teamScore, tierOf } from '..';
 import { lineLengthM } from '../geo';
 import type { Monster, Workout } from '../types';
 
@@ -219,5 +219,22 @@ describe('구운 지형 (성수)', () => {
   });
   it('실밥도 물 위에는 없다', () => {
     expect(lintAround(42, river, 200).filter((f) => isWater(f.pos))).toHaveLength(0);
+  });
+});
+
+describe('타일 추가', () => {
+  it('새 타일이 들어와도 기존 타일의 실 ID와 위치는 그대로다', () => {
+    const before = genDay(77).yarns.filter((y) => y.id.includes('-t'));
+    const v = tilesVersion();
+    // 성수에서 멀리 떨어진 빈 칸(동쪽 40km)에 길 하나짜리 타일을 넣는다.
+    addTile('80_0', { zones: 'o'.repeat(100), paths: [[[40000, 0], [40500, 500]]], streams: [], shapes: [] });
+    expect(hasTile('80_0')).toBe(true);
+    expect(tilesVersion()).toBeGreaterThan(v);
+    const after = genDay(77).yarns.filter((y) => y.id.includes('-t'));
+    expect(after.filter((y) => !y.id.includes('t80_0'))).toEqual(before);
+  });
+  it('모양이 틀린 타일은 넣지 않는다', () => {
+    addTile('81_0', { zones: 'o', paths: [], streams: [], shapes: [] });
+    expect(hasTile('81_0')).toBe(false);
   });
 });

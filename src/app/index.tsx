@@ -24,6 +24,9 @@ export default function MapScreen() {
   const importWorkout = useStore((st) => st.importWorkout);
   const devNextDay = useStore((st) => st.devNextDay);
   const live = useStore((st) => st.live);
+  // 지형 타일이 새로 받아지면 다시 그린다.
+  useStore((st) => st.mapVersion);
+  const loadTilesAround = useStore((st) => st.loadTilesAround);
   const liveStart = useStore((st) => st.liveStart);
   const liveStop = useStore((st) => st.liveStop);
   const liveTap = useStore((st) => st.liveTap);
@@ -51,6 +54,10 @@ export default function MapScreen() {
   const exact = g.hidden ? hasPet(g, 'dragon') || !!g.hidden.revealed : false;
   // 가상 이동은 찜한 코스가 있으면 그 길을, 없으면 반포 한강을 따라간다.
   const home = simRouteStart(g.quests.pin);
+  useEffect(() => {
+    if (!live.on) loadTilesAround(home);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 시작 자리가 바뀔 때만
+  }, [home.lat, home.lng, live.on]);
   const startJoy = () => {
     setJoy(true);
     setView('3d');

@@ -5,28 +5,60 @@
 
 ## 지금 상태 (2026-12-04)
 
-- 1~3단계가 동작한다. 성수 구역(서울숲, 중랑천 하류, 응봉산, 한강 일부) 30타일이 `assets/map/seongsu.json` 에 구워져 앱에 함께 묶여 있다.
-- 데이터가 있는 곳은 실제 길을 따라 실이 놓이고, 3D 세계도 실제 물·공원·숲·트랙·길로 그린다. 없는 곳은 예전처럼 `world.ts` 의 근사 지형을 쓴다.
-- 받은 길은 산책로·자전거길뿐이다. 성수동 골목처럼 도로만 있는 곳은 길과 실이 드물다. 도심 달리기를 살리려면 `--roads` 로 다시 받아 굽는다.
-- 트랙은 아직 전용 실이 없어 공원 실(분홍)로 친다.
+- 굽기와 앱 연결이 동작한다. 데이터가 있는 곳은 실제 길을 따라 실이 놓이고, 3D 세계도 실제 물·공원·숲·트랙·길로 그린다. 없는 곳은 `world.ts` 의 근사 지형을 쓴다.
+- 앱에 묶인 것: 성수 구역(서울숲, 중랑천 하류, 응봉산, 한강 일부) 30타일, 산책로·자전거길만 (`assets/map/seongsu.json`).
+- 서울 전체(도로 포함)는 아래 스크립트로 굽고 Supabase 에 올려 앱이 받아 쓰게 만들어 두었다. **스크립트는 오프라인 시험만 했고 실제 서울 전체로는 아직 돌리지 않았다.**
+- 트랙은 아직 전용 실이 없어 공원 실(분홍)로 친다. 건물은 아직 무작위 상자다.
+- 앱 안 출처 표기(`© OpenStreetMap contributors`)를 아직 넣지 않았다. 출시 전에 넣는다.
 
-## 새 지역 추가하기
+## 서울 전체 (도로 포함) → Supabase
+
+한 번 돌려두고 분기에 한 번쯤 다시 돌린다. 윈도우·맥 모두 Node만 있으면 된다.
+
+### 1. 준비 (한 번)
+
+1. Supabase 대시보드 → Storage → New bucket: 이름 `map-tiles`, **Public bucket 켜기**.
+2. `.env.example` 을 `.env.local` 로 복사하고 세 값을 채운다. `SUPABASE_SERVICE_ROLE_KEY` 는 Settings → API 의 service_role 키다. 모든 권한을 가진 키라서 앱이나 저장소에는 절대 넣지 않는다(`.env.local` 은 git에 안 올라간다).
+
+### 2. 시험 한 칸
 
 ```bash
-node scripts/osm/fetch.mjs <이름> <남> <서> <북> <동>
-node scripts/osm/bake.mjs  <이름> <남> <서> <북> <동>   # 같은 범위
+node scripts/osm/seoul.mjs --test
 ```
 
-그다음 `src/game/mapData.ts` 에서 `assets/map/<이름>.json` 을 import 하고 `register()` 한 줄을 더한다.
-지역이 몇 개를 넘으면 앱에 묶지 말고 서버에서 내 주변 타일만 받는 방식으로 바꾼다.
+서울 경계를 받고, 서울숲 일대 4km 칸 하나(타일 64개)를 받아 굽는다. `data/tiles/` 에 파일이 생기면 성공.
 
-## 전체 흐름
+### 3. 서울 전체
 
+```bash
+node scripts/osm/seoul.mjs
 ```
-OSM 원본 → 필요한 것만 추리기 → 게임용 타일로 굽기 → 정적 파일로 올리기 → 앱이 주변 타일만 받아 씀
+
+- 서울을 4km 칸으로 나눠 서울에 걸친 칸(약 60~70개)만 차례로 받고 굽는다. 칸마다 받기 10~60초, 쉬기 10초. 전체 1~2시간.
+- 진행과 남은 시간이 찍힌다. 중간에 끊기거나 칸 몇 개가 실패해도 다시 실행하면 끝난 칸은 건너뛰고 이어서 한다.
+- 결과: `data/tiles/<x>_<y>.json` 수천 개 + `data/tiles/index.json`(목록). 산책로만 받으려면 `--paths-only`.
+- 처음부터 다시 하려면 `data/osm/seoul` 과 `data/tiles` 를 지운다.
+
+### 4. 올리기
+
+```bash
+node --env-file=.env.local scripts/osm/upload.mjs
 ```
 
-## 1단계: 좁은 구역으로 시험 (윈도우·맥 모두 Node만 있으면 된다)
+8개씩 동시에 올린다. 바뀌지 않은 타일은 건너뛰므로 다시 굽고 나서 돌려도 바뀐 것만 올라간다. 목록(`index.json`)은 타일이 다 올라간 뒤 마지막에 올린다.
+
+### 5. 앱
+
+`.env.local` 의 `EXPO_PUBLIC_TILE_BASE_URL` 이 채워져 있으면 앱이 내 주변 1km 타일을 받아 기기에 저장해 두고 쓴다(`src/services/tileSource.ts`). 처음 가는 동네만 잠깐 받고, 그다음부터는 저장된 걸 쓴다. 주소가 비어 있으면 앱에 묶인 성수 타일만 쓴다.
+`.env.local` 을 바꾸면 `npx expo start -c` 로 캐시를 비우고 다시 띄운다.
+
+### 다시 굽기
+
+지도는 계속 바뀌니 분기에 한 번 3~4단계를 다시 돌린다. 굽는 방식(칸 크기, 지형 판정)을 바꿨으면 `--prefix=seoul/v2` 처럼 새 폴더에 올리고 앱 주소도 바꾼다.
+
+## 좁은 구역 하나만 (앱에 묶는 용도, 시험용)
+
+### 1단계: 받기
 
 ```bash
 node scripts/osm/fetch.mjs banpo 37.495 126.975 37.530 127.030
@@ -50,7 +82,7 @@ Overpass 공용 서버는 자주 바쁘다(502, 504). 스크립트가 한 번 �
 | 트랙 (트랙 전용 실) | `leisure=track` |
 | 길 (실이 놓이는 자리, 그 밖은 도심·주황 실) | `highway=footway/cycleway/path/pedestrian/...` |
 
-## 2단계: 타일로 굽기 (`scripts/osm/bake.mjs`)
+### 2단계: 굽기 (`scripts/osm/bake.mjs`)
 
 원본을 500m 칸으로 자른다. 범위 안에 완전히 들어가는 칸만 굽는다. 지역 하나가 파일 하나(`assets/map/<이름>.json`)이고, 그 안에 `"<x>_<y>"` 를 열쇠로 타일이 들어 있다.
 좌표는 위경도 대신 서울 중심(37.535, 127.02)에서 동쪽·북쪽으로 몇 m인 정수다.
@@ -69,20 +101,18 @@ Overpass 공용 서버는 자주 바쁘다(502, 504). 스크립트가 한 번 �
 - 길은 5m 오차로 단순화해 용량을 줄인다.
 - 건물은 처음엔 넣지 않는다. 용량이 크게 늘어난다. 길·물·녹지만으로 먼저 본다.
 
-## 3단계: 앱에서 쓰기
+### 앱에서 쓰는 곳
 
-- `src/services/tileSource.ts`: 내 주변 타일을 받아 기기에 저장해 두는 문 (다른 서비스처럼 인터페이스 + 가짜 구현부터).
-- `src/game/world.ts` 의 `zoneOf`, `CORRIDORS` 를 타일 조회로 바꾼다. 규칙 코드(`rules.ts`, `engine.ts`)는 그대로 둔다.
-- `src/game/spawn.ts`: 실을 코스 대신 타일의 길 위에 놓는다. 실밥(`lintAround`)은 이미 칸 기반이라 거의 그대로다.
-- `src/three/World3D.tsx`: 강·공원·길을 타일의 모양으로 그린다.
+- `src/game/mapData.ts`: 타일 보관소. 앱에 묶인 지역과 서버에서 받은 타일이 모두 여기로 들어온다(`addTile`).
+- `src/services/tileSource.ts`: 서버에서 내 주변 타일을 받아 기기에 저장해 두는 문.
+- `src/game/world.ts` 의 `zoneOf`·`isWater`, `spawn.ts` 의 실 배치·실밥, `three/worldGeometry.ts` 의 건물·나무, `three/World3D.tsx` 의 땅 그리기가 타일을 먼저 본다.
 
-## 서울 전체, 전국
+## 전국
 
-Overpass는 넓은 범위에 맞지 않는다. 서울 전체부터는 Geofabrik의 한국 전체 파일(`.osm.pbf`, 수백 MB)을 받아 로컬에서 추린다.
+같은 방식(칸 나눠 Overpass)으로 넓힐 수 있지만, 전국은 공용 서버에 부담이 크다. 그때는 Geofabrik의 한국 전체 파일(`.osm.pbf`, 수백 MB)을 받아 로컬에서 추리는 방식으로 바꾼다.
 
 - 추리는 도구: `osmium`(윈도우는 conda나 WSL로 설치) 또는 Python의 `osmium` 패키지.
-- 그 뒤는 같은 `bake` 스크립트를 범위만 넓혀 돌린다.
-- 분기에 한 번쯤 다시 돌려 갱신한다.
+- 그 뒤는 `scripts/osm/lib/core.mjs` 의 `extract`·`bakeTiles` 를 그대로 쓴다.
 
 ## 지켜야 할 것
 

@@ -19,7 +19,7 @@ await build({
   alias: { 'react-native': 'react-native-web' },
   resolveExtensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.jsx', '.js', '.json'],
   loader: { '.js': 'jsx' },
-  define: { 'process.env.NODE_ENV': '"production"', 'process.env.EXPO_OS': '"web"', __DEV__: 'false', global: 'globalThis' },
+  define: { 'process.env.EXPO_PUBLIC_TILE_BASE_URL': '""', 'process.env.NODE_ENV': '"production"', 'process.env.EXPO_OS': '"web"', __DEV__: 'false', global: 'globalThis' },
   logLevel: 'info',
 });
 

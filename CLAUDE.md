@@ -8,7 +8,7 @@ Expo·React Native API를 쓰기 전에는 `AGENTS.md`의 지침대로 설치된
 ## 정해진 것
 
 - iOS 먼저. 안드로이드 크루원은 나중에 웹 보기와 수동 업로드로 대응한다.
-- 메인 화면은 포켓몬고식 3D 탐험이다. 지도 SDK 위에 얹지 않고 세계를 직접 그린다(`src/three/World3D.tsx`). 오픈스트리트맵에서 구운 지역(지금은 성수)은 실제 물·공원·길로 그리고, 그 밖은 손으로 찍은 근사 코스로 그린다. 건물은 아직 무작위 상자다. 전체 지도(2D)는 오늘의 실 배치를 한눈에 보는 보조 화면이다.
+- 메인 화면은 포켓몬고식 3D 탐험이다. 지도 SDK 위에 얹지 않고 세계를 직접 그린다(`src/three/World3D.tsx`). 오픈스트리트맵에서 구운 지역은 실제 물·공원·길로 그리고, 그 밖은 손으로 찍은 근사 코스로 그린다. 건물은 아직 무작위 상자다. 전체 지도(2D)는 오늘의 실 배치를 한눈에 보는 보조 화면이다.
 - 달린 뒤에 기록을 가져와 반영하는 사후 획득도 그대로 있다. 힘(경험치, 타수)의 원천은 운동 기록이다.
 - 실시간 탐험도 있다. 걷는 속도에서는 눌러서 줍고, 달리는 속도에서는 자동으로 줍고 진동으로만 알린다(달리면서 화면을 누르게 하지 않는다). 시속 20km를 넘으면 멈춘다.
 - 주인공은 아바타와 펫 둘 다. 아바타는 얼마나 뛰었나(거리·꾸준함)로, 펫은 어디서 뛰었나(장소별 실)로 큰다.
@@ -24,17 +24,17 @@ Expo·React Native API를 쓰기 전에는 `AGENTS.md`의 지침대로 설치된
 ## 구조
 
 ```
-scripts/osm/       오픈스트리트맵 받기(fetch.mjs)·타일 굽기(bake.mjs)
-assets/map/       구운 지형 타일
+scripts/osm/      오픈스트리트맵 받기·굽기. seoul.mjs(서울 전체) → upload.mjs(Supabase). 공용 로직은 lib/core.mjs
+assets/map/       앱에 묶인 지형 타일 (성수)
 src/game/         게임 규칙. 순수 TypeScript. React·Expo를 import하지 않는다.
   config.ts       밸런스 수치 전부. 숫자는 여기서만 고친다.
   world.ts        서울 지형·코스(근사 좌표)와 샘플 러닝. 구운 지형이 있으면 그걸 먼저 본다
-  mapData.ts      오픈스트리트맵에서 구운 지형 타일 (assets/map/*.json)
+  mapData.ts      지형 타일 보관소. 앱에 묶인 것 + 서버에서 받은 것
   spawn.ts        날짜별 실 배치 (날짜가 같으면 모두 같은 지도)
   rules.ts        운동 인정, 줍기, 전투, 성장
   crew.ts         대항전 점수, 가짜 크루원 시뮬레이션
   engine.ts       상태를 바꾸는 유일한 곳. 전부 (상태) => 새 상태
-src/services/     바깥 세계와 닿는 문. 지금은 가짜 구현만 있다.
+src/services/     바깥 세계와 닿는 문. 위치·지형 타일(tileSource)은 실제 구현, 운동 기록·걸음 수는 아직 가짜.
 src/state/        zustand 저장소. AsyncStorage에 저장
 src/three/        회색 상자 3D 모델 (@react-three/fiber/native)
 src/ui/           공용 UI, 전투·요약 모달
@@ -53,6 +53,7 @@ web-preview/      웹 미리보기 전용 시작점과 묶기 스크립트. 아�
 - 외부 연동(건강 앱, 서버)은 `src/services/`의 인터페이스 뒤에 둔다. 화면과 규칙은 출처를 몰라야 한다.
 - 화면 문구는 한국어, 해요체가 아닌 합니다체로 짧게.
 - 끝내기 전에 `npm run typecheck` 와 `npm test` 를 돌린다.
+- 비밀값(Supabase service_role 키 등)은 `.env.local` 에만 둔다. 앱에서 쓰는 값은 `EXPO_PUBLIC_` 로 시작하는 공개해도 되는 것만.
 
 ## 명령
 
@@ -76,6 +77,6 @@ npm run web-preview   # 폰 브라우저용 미리보기 묶기 → web-preview/
 2. 건강 앱 연동: `docs/HEALTHKIT.md` 를 따라 `WorkoutSource`·`StepsSource` 의 실제 구현을 만든다. 개발 빌드가 필요하다.
 3. GPX 파일 가져오기 (가민 등 건강 앱에 경로가 안 넘어오는 기기용).
 4. 서버(Supabase 예정): 크루, 크루원 기록, 대항전 매칭. `crew.ts` 의 `simulateOthersDay` 를 실제 데이터로 바꾼다.
-5. 지형 데이터 넓히기: 성수 다음 지역을 굽고, 도심용 `--roads`, 트랙 전용 실, 서버에서 타일 받기. `docs/MAP_DATA.md`.
+5. 서울 지형: `node scripts/osm/seoul.mjs` 로 서울 전체를 굽고 Supabase 에 올린 뒤 `.env.local` 에 주소를 넣는다. 앱 안 OSM 출처 표기, 트랙 전용 실. `docs/MAP_DATA.md`.
 6. 스토리 공유 카드.
 7. 에셋 교체: `docs/ASSET_SPEC.md` 규격으로 아바타 1개를 끝까지 통과시켜 본 뒤 규격을 확정한다.
