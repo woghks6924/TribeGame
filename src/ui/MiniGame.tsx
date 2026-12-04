@@ -40,7 +40,8 @@ export function MiniGame({ visible, onClose }: { visible: boolean; onClose: () =
   const act = useStore((st) => st.act);
   const skin = useStore((st) => st.skin);
   const [phase, setPhase] = useState<Phase>('ready');
-  const [mode, setMode] = useState<'stage' | 'endless'>('stage');
+  // 문 고르기(단계형)는 보류 중이라 들어가는 길을 막아 두었다. 코드는 남겨 둔다.
+  const [mode] = useState<'stage' | 'endless'>('endless');
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [, setFrame] = useState(0);
   const run = useRef<Run | null>(null);
@@ -48,10 +49,7 @@ export function MiniGame({ visible, onClose }: { visible: boolean; onClose: () =
   const startCount = miniStartCount(g.avatar.level, pet);
 
   useEffect(() => {
-    if (visible) {
-      setPhase('ready');
-      setMode('stage');
-    }
+    if (visible) setPhase('ready');
   }, [visible]);
 
   const begin = () => {
@@ -130,7 +128,7 @@ export function MiniGame({ visible, onClose }: { visible: boolean; onClose: () =
         </View>
 
         <View style={st.field} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-          {mode === 'endless' && size.w ? <EndlessRun w={size.w} h={size.h} onExit={() => setMode('stage')} /> : null}
+          {mode === 'endless' && size.w ? <EndlessRun w={size.w} h={size.h} onExit={onClose} /> : null}
           {mode === 'stage' ? <Road w={size.w} h={size.h} dist={r?.dist ?? 0} /> : null}
 
           {playing && mode === 'stage' ? (
@@ -197,9 +195,6 @@ export function MiniGame({ visible, onClose }: { visible: boolean; onClose: () =
                   <Btn tone="gold" icon={ICON.bolt} label={g.energy > 0 ? '시작 (번개 1개)' : '번개가 없습니다'} disabled={g.energy <= 0 || size.w === 0} onPress={begin} />
                 </View>
                 {g.energy <= 0 ? <Text style={st.note}>번개는 운동 기록을 반영하면 생깁니다. 러닝 1km 에 1개입니다.</Text> : null}
-                <View style={{ alignSelf: 'stretch' }}>
-                  <Btn ghost label={`무한 달리기 (최고 ${g.mini.best ?? 0}점)`} onPress={() => setMode('endless')} />
-                </View>
               </View>
             </View>
           ) : null}

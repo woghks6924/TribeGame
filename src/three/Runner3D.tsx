@@ -3,7 +3,8 @@ import type { RefObject } from 'react';
 import type { Group } from 'three';
 import { YARN } from '../game';
 import type { YarnColor } from '../game';
-import { Avatar, MonsterModel, Shadow } from './Models';
+import { Avatar, MonsterModel, PetModel, Shadow } from './Models';
+import type { PetType } from '../game';
 import { Canvas, useFrame } from './fiber';
 import { PROP_FILES } from './modelFiles';
 import { StaticModel } from './StaticModel';
@@ -15,17 +16,19 @@ import { StaticModel } from './StaticModel';
  */
 export type RunThing = { lane: 0 | 1 | 2; kind: 'bug' | 'yarn'; color: YarnColor; taken?: boolean };
 export type RunRow = { at: number; things: RunThing[] };
-export type RunState = { d: number; x: number; rows: RunRow[]; over: boolean };
+/** y: 점프 높이(m). pet: 옆에서 같이 뛰는 펫 */
+export type RunState = { d: number; x: number; y: number; rows: RunRow[]; over: boolean };
 
 const LANE = 1.7;
 const DECO_GAP = 8;
 const DECO_N = 9;
 
-function Scene({ game, advance }: { game: RefObject<RunState | null>; advance: (dt: number) => void }) {
+function Scene({ game, advance, pet }: { game: RefObject<RunState | null>; advance: (dt: number) => void; pet: PetType | null }) {
   const world = useRef<Group>(null);
   const me = useRef<Group>(null);
   const deco = useRef<Group>(null);
-  useFrame((_, dt) => {
+  const shadow = useRef<Group>(null);
+  useFrame(({ camera }, dt) => {
     advance(Math.min(dt, 0.05));
     const gm = game.current;
     if (!gm) return;
@@ -36,25 +39,39 @@ function Scene({ game, advance }: { game: RefObject<RunState | null>; advance: (
       // 줄을 바꾸는 동안 몸을 살짝 기울인다
       me.current.rotation.z = (me.current.position.x - tx) * 0.25;
       me.current.position.x = tx;
+      me.current.position.y = gm.y;
+      // 그림자는 바닥에 남고, 높이 뛸수록 작아진다
+      if (shadow.current) {
+        shadow.current.position.x = tx;
+        shadow.current.scale.setScalar(1 - Math.min(0.5, gm.y * 0.25));
+      }
+      // 카메라가 캐릭터를 조금 따라가서 줄을 바꾸는 느낌이 난다
+      camera.position.x += (tx * 0.45 - camera.position.x) * Math.min(1, dt * 6);
     }
   });
   const gm = game.current;
   return (
     <>
-      <color attach="background" args={['#CFE6F5']} />
-      <fog attach="fog" args={['#CFE6F5', 24, 54]} />
-      <hemisphereLight args={['#ffffff', '#9FB9D6', 1.05]} />
-      <directionalLight position={[4, 10, 6]} intensity={0.6} />
+      <color attach="background" args={['#BFE3F7']} />
+      <fog attach="fog" args={['#BFE3F7', 26, 56]} />
+      <hemisphereLight args={['#ffffff', '#9FB9D6', 1.2]} />
+      <directionalLight position={[4, 10, 6]} intensity={0.7} />
 
-      {/* 물과 길 */}
+      {/* 바다와 얼음 길. 평평한 면은 빛 계산 없이 제 색 그대로 칠한다(회색으로 죽지 않게). */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.12, -30]}>
-        <planeGeometry args={[80, 100]} />
-        <meshLambertMaterial color="#8FC4E6" />
+        <planeGeometry args={[90, 110]} />
+        <meshBasicMaterial color="#4FB3E8" toneMapped={false} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -30]}>
-        <planeGeometry args={[LANE * 3 + 0.8, 100]} />
-        <meshLambertMaterial color="#F1F8FC" />
+        <planeGeometry args={[LANE * 3 + 0.9, 110]} />
+        <meshBasicMaterial color="#E9F7FF" toneMapped={false} />
       </mesh>
+      {[-1, 1].map((k) => (
+        <mesh key={k} rotation={[-Math.PI / 2, 0, 0]} position={[k * (LANE * 1.5 + 0.3), 0.005, -30]}>
+          <planeGeometry args={[0.3, 110]} />
+          <meshBasicMaterial color="#A9DCF7" toneMapped={false} />
+        </mesh>
+      ))}
 
       {/* 흘러가는 것들: 줄 구분선과 길가 눈더미. 한 칸만큼 움직이고 되돌아가서 끝없이 이어져 보인다. */}
       <group ref={deco}>
@@ -64,17 +81,17 @@ function Scene({ game, advance }: { game: RefObject<RunState | null>; advance: (
             <group key={i} position={[0, 0, z]}>
               {[-LANE / 2, LANE / 2].map((x) => (
                 <mesh key={x} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.01, 0]}>
-                  <planeGeometry args={[0.12, 2.4]} />
-                  <meshBasicMaterial color="#CFE3F0" />
+                  <planeGeometry args={[0.14, 2.6]} />
+                  <meshBasicMaterial color="#BFE2F5" toneMapped={false} />
                 </mesh>
               ))}
               <mesh position={[-LANE * 1.5 - 1.2, 0.35, -2]}>
-                <coneGeometry args={[0.7, 1.3, 7]} />
-                <meshLambertMaterial color="#FFFFFF" flatShading />
+                <coneGeometry args={[0.9, 1.6, 6]} />
+                <meshLambertMaterial color="#FFFFFF" emissive="#8FA9BC" flatShading />
               </mesh>
               <mesh position={[LANE * 1.5 + 1.4, 0.3, -5]}>
-                <coneGeometry args={[0.6, 1.1, 7]} />
-                <meshLambertMaterial color="#FFFFFF" flatShading />
+                <coneGeometry args={[0.7, 1.2, 6]} />
+                <meshLambertMaterial color="#FFFFFF" emissive="#8FA9BC" flatShading />
               </mesh>
             </group>
           );
@@ -89,10 +106,10 @@ function Scene({ game, advance }: { game: RefObject<RunState | null>; advance: (
                 {th.kind === 'bug' ? (
                   <MonsterModel hidden={false} />
                 ) : (
-                  <group position={[0, 0.35, 0]}>
+                  <group position={[0, 0.3, 0]}>
                     <StaticModel
                       file={PROP_FILES.yarn}
-                      height={0.7}
+                      height={th.color === 'gold' ? 0.95 : 0.6}
                       color={YARN[th.color].hex}
                       fallback={
                         <mesh position={[0, 0.35, 0]}>
@@ -111,18 +128,25 @@ function Scene({ game, advance }: { game: RefObject<RunState | null>; advance: (
 
       {/* 캐릭터는 화면 안쪽(-z)을 보고 달린다 */}
       <group ref={me}>
-        <Shadow />
         <group rotation={[0, Math.PI, 0]}>
           <Avatar motion={gm?.over ? 'hit' : 'run'} once={gm?.over} />
+          {pet ? (
+            <group position={[-0.95, 0, -0.9]}>
+              <PetModel type={pet} hop={!gm?.over} />
+            </group>
+          ) : null}
         </group>
+      </group>
+      <group ref={shadow}>
+        <Shadow />
       </group>
     </>
   );
 }
 
-export function Runner3D(props: { game: RefObject<RunState | null>; advance: (dt: number) => void }) {
+export function Runner3D(props: { game: RefObject<RunState | null>; advance: (dt: number) => void; pet: PetType | null }) {
   return (
-    <Canvas camera={{ position: [0, 3.6, 6.4], fov: 52 }} onCreated={({ camera }) => camera.lookAt(0, 1.1, -6)}>
+    <Canvas camera={{ position: [0, 3.3, 5.6], fov: 55 }} onCreated={({ camera }) => camera.lookAt(0, 1.2, -6)}>
       <Scene {...props} />
     </Canvas>
   );
