@@ -42,3 +42,6 @@ yarn-error.*
 
 # 웹 미리보기 빌드 결과
 web-preview/dist/
+
+# 오픈스트리트맵 원본 (올리지 않는다)
+data/osm/

@@ -19,6 +19,7 @@ Expo·React Native API를 쓰기 전에는 `AGENTS.md`의 지침대로 설치된
 - 워치 앱은 만들지 않는다.
 
 규칙의 자세한 내용과 이유는 `docs/GAME_RULES.md`.
+얘기는 됐지만 아직 넣지 않은 방향은 `docs/BACKLOG.md`, 지형 데이터 계획은 `docs/MAP_DATA.md`.
 
 ## 구조
 
