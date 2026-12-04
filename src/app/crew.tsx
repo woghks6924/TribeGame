@@ -5,6 +5,7 @@ import { useStore } from '../state/store';
 import { Bar, Btn, Card, H, Icon, KV, Pill, Ribbon, StatusHeader, Sub, YarnIcon, s } from '../ui/bits';
 import { ICON, KEYRING_ICON, UI } from '../ui/images';
 import { C } from '../ui/theme';
+import { CrewAccount } from '../ui/CrewAccount';
 
 export default function CrewScreen() {
   const g = useStore((st) => st.game);
@@ -26,6 +27,7 @@ export default function CrewScreen() {
         <ImageBackground source={UI.club} resizeMode="cover" style={st.club} imageStyle={{ borderRadius: 19 }}>
           <Ribbon title="TRI.BE 크루" width={240} />
         </ImageBackground>
+        <CrewAccount />
         <Card style={{ alignItems: 'center' }}>
           <Ribbon title={th.name} width={250} />
           <Sub>

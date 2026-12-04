@@ -33,9 +33,11 @@ src/game/         게임 규칙. 순수 TypeScript. React·Expo를 import하지 
   spawn.ts        날짜별 실 배치 (날짜가 같으면 모두 같은 지도)
   rules.ts        운동 인정, 줍기, 전투, 성장
   crew.ts         대항전 점수, 가짜 크루원 시뮬레이션
-  minigame.ts     미니게임(실뭉치 달리기) 스테이지와 승패
+  minigame.ts     미니게임: 무한 달리기(열림), 실뭉치 달리기(보류)
+  shelters.ts     쉼터: 지도 위 고정 장소, 하루 한 번 보상
   engine.ts       상태를 바꾸는 유일한 곳. 전부 (상태) => 새 상태
-src/services/     바깥 세계와 닿는 문. 위치·지형 타일(tileSource)은 실제 구현, 운동 기록·걸음 수는 아직 가짜.
+src/services/     바깥 세계와 닿는 문. 위치·지형 타일(tileSource)·계정과 크루(crewService, Supabase)는 실제 구현, 운동 기록·걸음 수는 아직 가짜.
+supabase/         서버 표와 권한(RLS) SQL. 설정 방법은 docs/SERVER.md
 src/state/        zustand 저장소. AsyncStorage에 저장
 src/three/        3D. AvatarModel(리깅 아바타), StaticModel(펫·몬스터·소품, 건물은 인스턴싱). 실패하면 회색 상자 (@react-three/fiber/native)
                   modelFiles.ts 가 모델 목록
@@ -83,7 +85,7 @@ npm run web-preview   # 폰 브라우저용 미리보기 묶기 → web-preview/
 1. 맥에서 `npx expo start` 로 실행해 화면 3개와 전투 연출이 뜨는지 확인하고 고친다.
 2. 건강 앱 연동: `docs/HEALTHKIT.md` 를 따라 `WorkoutSource`·`StepsSource` 의 실제 구현을 만든다. 개발 빌드가 필요하다.
 3. GPX 파일 가져오기 (가민 등 건강 앱에 경로가 안 넘어오는 기기용).
-4. 서버(Supabase 예정): 크루, 크루원 기록, 대항전 매칭. `crew.ts` 의 `simulateOthersDay` 를 실제 데이터로 바꾼다.
+4. 서버(Supabase): 가입·크루 관리는 됐다(`docs/SERVER.md`). 다음은 크루원 기록 올리기와 대항전 매칭. `crew.ts` 의 `simulateOthersDay` 를 실제 데이터로 바꾼다.
 5. 서울 지형: `node scripts/osm/seoul.mjs` 로 서울 전체를 굽고 Supabase 에 올린 뒤 `.env.local` 에 주소를 넣는다. 앱 안 OSM 출처 표기, 트랙 전용 실. `docs/MAP_DATA.md`.
 6. 스토리 공유 카드.
 7. 에셋: 3D 는 다 들어갔다(`docs/ASSET_SPEC.md`). **아이폰에서 GLB 로딩과 투명 3D 무대(Stage)는 아직 확인 전이다.** 다음은 나무 모델, 장비 아이템(신발·모자), 3D 세계의 색을 UI 톤에 맞추기.
