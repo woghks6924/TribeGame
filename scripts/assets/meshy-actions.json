@@ -1,0 +1,45 @@
+{
+ "about": "Meshy 동작 ID. --find-actions 가 고른 것(줄마다 첫 후보). 마음에 안 들면 action_id 만 바꾼다. 미리보기는 preview_url.",
+ "idle": {
+  "action_id": 0,
+  "name": "Idle",
+  "category": "DailyActions",
+  "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle.gif"
+ },
+ "walk": {
+  "action_id": 30,
+  "name": "Casual Walk",
+  "category": "WalkAndRun",
+  "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Casual_Walk.gif"
+ },
+ "run": {
+  "action_id": 14,
+  "name": "Run 2",
+  "category": "WalkAndRun",
+  "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Run_02.gif"
+ },
+ "attack": {
+  "action_id": 198,
+  "name": "Punch Pose",
+  "category": "BodyMovements",
+  "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Punch_Pose.gif"
+ },
+ "hit": {
+  "action_id": 178,
+  "name": "Hit Reaction",
+  "category": "Fighting",
+  "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Hit_Reaction.gif"
+ },
+ "win": {
+  "action_id": 412,
+  "name": "Victory",
+  "category": "BodyMovements",
+  "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/victory.gif"
+ },
+ "lose": {
+  "action_id": 317,
+  "name": "Shrug",
+  "category": "DailyActions",
+  "preview_url": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Shrug.gif"
+ }
+}
