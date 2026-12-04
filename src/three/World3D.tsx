@@ -167,7 +167,7 @@ function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug }: Props
 
 export function World3D(props: Props) {
   return (
-    <Canvas camera={{ position: [0, 17, 16], fov: 38 }} onCreated={({ camera }) => camera.lookAt(0, 0.6, -3)}>
+    <Canvas camera={{ position: [0, 21, 19], fov: 38 }} onCreated={({ camera }) => camera.lookAt(0, 0.6, -3)}>
       <Scene {...props} />
     </Canvas>
   );

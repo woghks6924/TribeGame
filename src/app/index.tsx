@@ -12,7 +12,7 @@ import { useStore } from '../state/store';
 import { BattleModal } from '../ui/BattleModal';
 import { GameMap } from '../ui/GameMap';
 import { SummaryModal } from '../ui/SummaryModal';
-import { Btn, Card, H, Pill, StatusHeader, Sub, s } from '../ui/bits';
+import { Btn, Card, H, Pill, Sub, s } from '../ui/bits';
 import { C } from '../ui/theme';
 
 const TIER_LABEL = { outdoor: '야외', indoor: '실내', other: '다른 운동' } as const;
@@ -31,6 +31,7 @@ export default function MapScreen() {
   const [liveBattle, setLiveBattle] = useState<BattleResult | null>(null);
   const [view, setView] = useState<'3d' | 'map'>('3d');
   const [joy, setJoy] = useState(false);
+  const [menu, setMenu] = useState(false);
 
   const [picker, setPicker] = useState(false);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
@@ -77,7 +78,6 @@ export default function MapScreen() {
 
   return (
     <SafeAreaView style={st.screen} edges={['top']}>
-      <StatusHeader />
       <View style={st.stage}>
         {view === '3d' ? (
           <World3D game={g} world={world} me={live.me ?? home} heading={live.heading} mode={live.on ? mode : 'idle'} onTapYarn={liveTap} onTapBug={() => setLiveBattle(liveFight())} />
@@ -87,24 +87,60 @@ export default function MapScreen() {
         <View style={st.toggle}>
           <Chip label="3D 탐험" on={view === '3d'} onPress={() => setView('3d')} />
           <Chip label="전체 지도" on={view === 'map'} onPress={() => setView('map')} />
+          <Chip label="메뉴" on={false} onPress={() => setMenu(true)} />
         </View>
-        {view === '3d' ? (
-          <View style={st.hud} pointerEvents="none">
+        <View style={st.hud} pointerEvents="none">
+          <View style={st.hudBox}>
+            <Text style={st.hudText}>
+              {world.rain ? '비' : '맑음'} · 연속 {g.avatar.streak}일 · Lv.{g.avatar.level}
+            </Text>
             <Text style={st.hudText}>
               실밥 {g.lint}/{CONFIG.lint.perWhite} · 흰 실 {g.yarn.white} · 타수 {g.storedHits}
             </Text>
+            {live.on ? (
+              <Text style={st.hudText}>
+                {mode === 'run' ? '달리는 중' : mode === 'walk' ? '걷는 중' : '너무 빠름'} · {live.sessionKm.toFixed(2)}km
+              </Text>
+            ) : null}
           </View>
-        ) : null}
+          {g.feed ? (
+            <View style={st.hudBox}>
+              <Text style={st.feedText} numberOfLines={3}>
+                {g.feed}
+              </Text>
+            </View>
+          ) : null}
+        </View>
         {view === '3d' && live.on && joy ? <Joystick /> : null}
-        {view === '3d' && !live.on ? (
-          <View style={st.startBox}>
-            <Btn label="조이스틱으로 돌아다니기" onPress={startJoy} />
+        {live.on ? (
+          <View style={[st.endBox, view === '3d' && joy && { bottom: 68 }]}>
+            <Btn small ghost label="탐험 끝내기" onPress={() => liveStop()} />
           </View>
-        ) : null}
+        ) : (
+          <View style={st.startBox}>
+            {deviceLocation ? <Btn label="내 위치로 탐험 시작" onPress={() => startOther(deviceLocation!)} /> : null}
+            <View style={st.glass}>
+              <Btn ghost={!!deviceLocation} label="조이스틱으로 돌아다니기" onPress={startJoy} />
+            </View>
+          </View>
+        )}
       </View>
 
+      <Modal transparent animationType="slide" visible={menu} onRequestClose={() => setMenu(false)}>
+        <View style={s.sheetBack}>
+          <View style={[s.sheet, { paddingHorizontal: 0, paddingBottom: 0 }]}>
+            <View style={[s.row, { justifyContent: 'space-between', paddingHorizontal: 16 }]}>
+              <Text style={s.sheetTitle}>메뉴</Text>
+              <Btn small ghost label="닫기" onPress={() => setMenu(false)} />
+            </View>
       <ScrollView contentContainerStyle={st.panel}>
-        <Btn label="오늘 운동 가져오기" onPress={() => setPicker(true)} />
+        <Btn
+          label="오늘 운동 가져오기"
+          onPress={() => {
+            setMenu(false);
+            setPicker(true);
+          }}
+        />
         {g.hidden ? (
           <Sub>
             히든 몬스터 {g.hidden.name}: 체력 {g.hidden.hp}/{g.hidden.maxHp}, {g.hidden.daysLeft}일 남음. {exact ? '빨간 표시가 위치입니다.' : '붉은 원 근처 어딘가에 있습니다. 걸어서 가까이 가면 정확한 위치를 알아냅니다.'}
@@ -142,13 +178,13 @@ export default function MapScreen() {
             <>
               <Sub>지도를 보며 움직이면서 실을 줍고 몬스터를 만납니다. 걸을 때는 눌러서, 달릴 때는 자동으로 줍습니다. 운동 기록(경험치, 연속일, 크루 점수)은 끝난 뒤 '오늘 운동 가져오기'로 반영합니다.</Sub>
               {live.note ? <Text style={s.sub}>{live.note}</Text> : null}
-              {deviceLocation ? <Btn label="내 위치로 탐험 시작" onPress={() => startOther(deviceLocation!)} /> : <Sub>웹 미리보기에서는 실제 위치를 쓸 수 없습니다. 위 3D 화면의 조이스틱이나 아래 가상 이동으로 해봅니다.</Sub>}
+              {deviceLocation ? <Btn label="내 위치로 탐험 시작" onPress={() => { setMenu(false); startOther(deviceLocation!); }} /> : <Sub>웹 미리보기에서는 실제 위치를 쓸 수 없습니다. 3D 화면의 조이스틱이나 아래 가상 이동으로 해봅니다.</Sub>}
               <View style={s.row}>
                 <View style={{ flex: 1 }}>
-                  <Btn small ghost label="개발용: 가상 걷기" onPress={() => startOther(simulatedLocation(simRoute, 4))} />
+                  <Btn small ghost label="개발용: 가상 걷기" onPress={() => { setMenu(false); startOther(simulatedLocation(simRoute, 4)); }} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Btn small ghost label="개발용: 가상 달리기" onPress={() => startOther(simulatedLocation(simRoute, 9))} />
+                  <Btn small ghost label="개발용: 가상 달리기" onPress={() => { setMenu(false); startOther(simulatedLocation(simRoute, 9)); }} />
                 </View>
               </View>
             </>
@@ -204,6 +240,9 @@ export default function MapScreen() {
 
         <Btn ghost label="개발용: 다음 날로" onPress={devNextDay} />
       </ScrollView>
+          </View>
+        </View>
+      </Modal>
 
       <Modal transparent animationType="slide" visible={picker} onRequestClose={() => setPicker(false)}>
         <View style={s.sheetBack}>
@@ -251,11 +290,15 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
-  stage: { height: '48%', backgroundColor: '#DDE2E6', borderBottomWidth: 1, borderBottomColor: C.line, overflow: 'hidden' },
-  hud: { position: 'absolute', top: 10, left: 10, backgroundColor: 'rgba(246,247,248,0.9)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: C.line },
+  stage: { flex: 1, backgroundColor: '#E3E7EA', overflow: 'hidden' },
+  hud: { position: 'absolute', top: 10, left: 10, right: 150, gap: 6, alignItems: 'flex-start' },
+  hudBox: { backgroundColor: 'rgba(246,247,248,0.9)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: C.line, gap: 2 },
   hudText: { fontSize: 12, fontWeight: '600', color: C.ink, fontVariant: ['tabular-nums'] },
-  toggle: { position: 'absolute', top: 10, right: 10, flexDirection: 'row', gap: 6 },
-  startBox: { position: 'absolute', left: 16, right: 16, bottom: 14 },
+  feedText: { fontSize: 12, color: C.mute, lineHeight: 17 },
+  toggle: { position: 'absolute', top: 10, right: 10, gap: 6, alignItems: 'flex-end' },
+  startBox: { position: 'absolute', left: 16, right: 16, bottom: 16, gap: 8 },
+  endBox: { position: 'absolute', right: 14, bottom: 14, backgroundColor: 'rgba(246,247,248,0.9)', borderRadius: 8 },
+  glass: { backgroundColor: 'rgba(246,247,248,0.9)', borderRadius: 8 },
   panel: { padding: 16, gap: 14, paddingBottom: 32 },
   chip: { borderWidth: 1, borderColor: C.line, backgroundColor: C.panel, borderRadius: 999, paddingHorizontal: 12, minHeight: 36, justifyContent: 'center' },
   quest: { flexDirection: 'row', alignItems: 'center', gap: 10 },
