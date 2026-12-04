@@ -68,3 +68,15 @@
 
 생성 장수가 늘면 톤이 틀어진다. 기준 이미지 세트를 먼저 고정하고, 새 에셋은 그 세트를 참조해서 만든다.
 생성 도구의 상업 이용 조건은 쓰는 요금제 기준으로 확인한다.
+
+## 2D 아이콘·배경 (자동)
+
+힉스필드 원본은 `assets/raw/` (저장소에 올리지 않음), 파일과 id 짝은 `assets/raw-manifest.json`.
+
+```bash
+node scripts/assets/icons.mjs          # icon → assets/icons/<id>.png (256, 투명, 208 안전영역)
+                                       # bg_* → assets/ui/<id>.jpg, ui_kit → assets/ui/kit/<n>.png
+node --env-file=.env.local scripts/assets/meshy.mjs --plan   # 3D: 캐릭터·펫·몬스터·소품 (Meshy API)
+```
+
+흰 배경에서 테두리와 이어진 색만 지우므로, 흰 물건(보풀 등)은 가장자리가 조금 깎일 수 있다.

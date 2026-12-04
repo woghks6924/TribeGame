@@ -1,0 +1,229 @@
+{
+ "about": "힉스필드에서 뽑은 원본 이미지(assets/raw, 저장소에 안 올라감)가 각각 무엇인지. scripts/assets/meshy.mjs 와 icons.mjs 가 읽는다. 파일 이름은 힉스필드가 붙인 그대로다.",
+ "items": [
+  {
+   "file": "characters/hf_20261204_041420_c8b2c3f8-91ae-4770-9879-339e4cf31b6c.png",
+   "id": "shiba",
+   "kind": "character"
+  },
+  {
+   "file": "characters/hf_20261204_041429_3e74d388-9e78-4952-b0c2-f708d579370a.png",
+   "id": "cat",
+   "kind": "character"
+  },
+  {
+   "file": "characters/hf_20261204_041433_737f2fbc-aee4-4c83-864d-8e0069216f9d.png",
+   "id": "rabbit",
+   "kind": "character"
+  },
+  {
+   "file": "characters/hf_20261204_041457_5e1e37e1-0d2b-4412-b764-cba55f3276ea.png",
+   "id": "lion",
+   "kind": "character"
+  },
+  {
+   "file": "characters/hf_20261204_041507_dc8eec18-c439-4cc2-9a36-dcfeeb0cbca7.png",
+   "id": "retriever",
+   "kind": "character"
+  },
+  {
+   "file": "characters/hf_20261204_041516_9cf5345c-750c-4b96-866a-8840f1f737db.png",
+   "id": "panda",
+   "kind": "character"
+  },
+  {
+   "file": "pets/083b9e16-6e84-40f1-bf6f-c70ae89318e7.png",
+   "id": "shiba",
+   "kind": "pet",
+   "watermark": true
+  },
+  {
+   "file": "pets/3d9f56df-cc9a-4f9f-b705-eec8a29a168a.png",
+   "id": "squirrel",
+   "kind": "pet",
+   "watermark": true
+  },
+  {
+   "file": "pets/63b62197-f14d-42b4-a6fe-ff05a9c797d3.png",
+   "id": "otter",
+   "kind": "pet",
+   "watermark": true
+  },
+  {
+   "file": "pets/fe64e8f4-d65b-427d-b11d-932a5730ebc2.png",
+   "id": "tiger",
+   "kind": "pet",
+   "watermark": true
+  },
+  {
+   "file": "pets/hf_20261204_040728_f18fcf23-cfd5-4032-81a2-1fed5edf7c64.png",
+   "id": "dragon",
+   "kind": "pet"
+  },
+  {
+   "file": "pets/hf_20261204_040740_8850557b-6b44-496d-bd6e-ae8dba4dc066.png",
+   "id": "haechi",
+   "kind": "pet"
+  },
+  {
+   "file": "monsters/hf_20261204_040753_320bd345-9351-4d13-9308-5aff68290139.png",
+   "id": "larva",
+   "kind": "monster"
+  },
+  {
+   "file": "monsters/hf_20261204_040816_9fccadb8-f126-43ba-b7c2-7aae99890c72.png",
+   "id": "thief",
+   "kind": "monster"
+  },
+  {
+   "file": "props/hf_20261204_040826_f48dce19-33f7-4c37-aeac-6651d2f68f30.png",
+   "id": "yarn",
+   "kind": "prop"
+  },
+  {
+   "file": "props/hf_20261204_040833_85026b7c-d052-4fa0-ae13-8152ac3d4b35.png",
+   "id": "shop",
+   "kind": "prop"
+  },
+  {
+   "file": "props/hf_20261204_040839_029b6ef2-6a66-429e-bf4d-33e9a3492bcd.png",
+   "id": "building",
+   "kind": "prop"
+  },
+  {
+   "file": "props/hf_20261204_040906_605940ed-74cc-45c3-9176-89f092c53834.png",
+   "id": "yarn_blue",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_040913_2a2e9933-9f32-4823-be35-e40920407ecd.png",
+   "id": "yarn_green",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_040917_a35fb628-e1d1-42b4-aac2-1ec1587cf16f.png",
+   "id": "yarn_pink",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_040922_823a76df-2f8b-45a6-869b-4f724847e489.png",
+   "id": "yarn_orange",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_040935_a059feea-89c8-4154-8512-d8eed0a4e661.png",
+   "id": "yarn_gold",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_040945_753395c7-b32e-4281-9792-7fa8c9124b45.png",
+   "id": "yarn_silver",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_040954_eece8fba-27f0-4425-9bc5-ee152712a702.png",
+   "id": "lint",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_040959_2843ba99-28fd-44f9-90dc-f62e7524e228.png",
+   "id": "keyring_dist",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_041005_a6848d0a-a3c3-4786-afd8-8f339b0c0b42.png",
+   "id": "keyring_part",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_041014_7a6985e2-8160-4c97-b45b-3807f0d686f7.png",
+   "id": "keyring_explore",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_041019_2e6f5255-b8cb-4363-bd16-47195fe302d3.png",
+   "id": "keyring_time",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_041024_f88f0f96-5063-4b3c-aa3a-932b15ee7ce1.png",
+   "id": "map",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_041033_915a9875-be41-4f88-a2fd-2240bf53c254.png",
+   "id": "figure",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_041041_d3731657-5e93-449d-b226-438d9b653f67.png",
+   "id": "crew_flag",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_041047_348c7be5-7862-4f37-beaf-1f330f8c2283.png",
+   "id": "shop_bag",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_041053_8821cfdd-ba4b-46d4-8cf7-b7077e13d17f.png",
+   "id": "paw",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_041059_1b719e60-774b-4719-8e7e-8a6ad17be5bc.png",
+   "id": "knit",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_041107_d1d28247-c617-48e3-af46-5ceb1d655d6b.png",
+   "id": "fist",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_041126_b13ad8c5-4fe1-4c66-9e4f-1b964a7e329d.png",
+   "id": "clap",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_041132_8cf65075-78c7-4717-ac01-bcfa4f58ab40.png",
+   "id": "trophy",
+   "kind": "icon"
+  },
+  {
+   "file": "props/hf_20261204_041137_fd44c85a-6dfc-4d55-9ea6-c8d30b7019cf.png",
+   "id": "gift",
+   "kind": "icon"
+  },
+  {
+   "file": "ui/hf_20261204_041149_42a36058-6427-4fd2-82a7-d1bd6636de45.png",
+   "id": "bg_showcase",
+   "kind": "ui"
+  },
+  {
+   "file": "ui/hf_20261204_041201_f9092fbf-0d6e-42bb-a7f2-b02bc98d10b0.png",
+   "id": "bg_shop",
+   "kind": "ui"
+  },
+  {
+   "file": "ui/hf_20261204_041209_d7322e35-4288-4683-8cc3-e0b0090772c0.png",
+   "id": "bg_soft",
+   "kind": "ui"
+  },
+  {
+   "file": "ui/hf_20261204_041226_94fed727-40f9-41a8-b820-239f6b3f89ef.png",
+   "id": "ui_kit",
+   "kind": "ui"
+  }
+ ],
+ "skipped": [
+  {
+   "file": "pets/3475c256-c494-4e19-a6a9-8be8cdbdb2aa.png",
+   "why": "곰 아바타 원본(이미 3D로 만듦)"
+  },
+  {
+   "file": "pets/hf_20261204_040739_5f08aa6f-f91e-4ec5-a166-79b930bdd990.png",
+   "why": "해치 후보 중 탈락(유니콘에 가까움)"
+  }
+ ]
+}

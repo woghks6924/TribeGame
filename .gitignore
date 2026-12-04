@@ -51,3 +51,6 @@ data/tiles/
 
 # Meshy 등에서 받은 원본 모델 (다듬은 결과만 assets/models/*.glb 로 올린다)
 assets/models/*/
+
+# 힉스필드 원본 이미지 (목록은 assets/raw-manifest.json)
+assets/raw
