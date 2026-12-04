@@ -42,6 +42,8 @@ export function initialState(day: number, rand: Rand): GameState {
     storedHits: 0,
     lint: 0,
     today: freshToday(),
+    energy: CONFIG.mini.startEnergy,
+    mini: { stage: 1 },
     dex: { yarn: ['orange', 'pink'], bug: 0, hidden: 0 },
     quests: freshQuests(),
     week,
@@ -136,6 +138,7 @@ export function importWorkout(prev: GameState, world: DayWorld, w: Workout): { s
   s.today.didWorkout = true;
   s.today.imported.push(w.id);
   s.storedHits = Math.min(CONFIG.live.storedHitsCap, s.storedHits + credit.hits);
+  s.energy = Math.min(CONFIG.mini.energyCap, s.energy + (w.kind === 'run' ? Math.floor(w.distanceKm) * CONFIG.mini.energyPerKm : CONFIG.mini.energyOther));
 
   const report: RunReport = { workout: w, tier: credit.tier, yarn: {}, pinBonus: null, battles: [], support: null, xp: credit.xp, levelUps: 0, level: s.avatar.level, streak: s.avatar.streak, hits, questGold: false };
   const give = (c: YarnColor, n: number) => {
@@ -289,6 +292,29 @@ export function openDailyBox(prev: GameState, rand: Rand): { state: GameState; g
   }
   s.feed = `오늘의 상자에서 ${YARN[color].name} 1개가 나왔습니다.`;
   return { state: seal(prev, s), got };
+}
+
+/* ---------- 미니게임 ---------- */
+/** 한 판 시작: 번개 1개를 쓴다. 없으면 그대로. */
+export function miniStart(prev: GameState): GameState {
+  if (prev.energy <= 0) return prev;
+  return { ...prev, energy: prev.energy - 1 };
+}
+/**
+ * 한 판 끝. 지금 도전 중인 스테이지를 이겼을 때만 다음 스테이지가 열리고 보상을 받는다.
+ * 보상: 실밥(모이면 흰 실), 큰 보스 스테이지는 흰 실.
+ */
+export function miniFinish(prev: GameState, stage: number, win: boolean): GameState {
+  if (!win || stage !== prev.mini.stage) return prev;
+  const M = CONFIG.mini;
+  const s = clone(prev);
+  s.mini.stage++;
+  s.lint += M.winLint;
+  const white = Math.floor(s.lint / CONFIG.lint.perWhite) + (stage % M.bigBossEvery === 0 ? M.bigBossWhite : 0);
+  s.lint %= CONFIG.lint.perWhite;
+  s.yarn.white += white;
+  s.feed = `미니게임 ${stage}단계 통과. 실밥 ${M.winLint}개${white ? `, 흰 실 ${white}개` : ''}를 받았습니다.`;
+  return seal(prev, s);
 }
 
 /* ---------- 실시간 탐험 ---------- */

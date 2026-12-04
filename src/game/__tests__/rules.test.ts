@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, openDailyBox, questStars, SAMPLE_RUNS, addTile, hasTile, tilesVersion, allTiles, isWater, mapZoneAt, zoneOf, lintAround, liveFightBug, liveModeOf, liveTapYarn, liveTick, cheer, completeWalk, creditOf, exchangeWhite, genDay, importWorkout, initialState, knitPet, seeded, setPin, simulateBattle, startDay, teamScore, tierOf } from '..';
+import { CONFIG, applyGate, miniFinish, miniRun, miniStage, miniStart, miniStartCount, miniWin, openDailyBox, questStars, SAMPLE_RUNS, addTile, hasTile, tilesVersion, allTiles, isWater, mapZoneAt, zoneOf, lintAround, liveFightBug, liveModeOf, liveTapYarn, liveTick, cheer, completeWalk, creditOf, exchangeWhite, genDay, importWorkout, initialState, knitPet, seeded, setPin, simulateBattle, startDay, teamScore, tierOf } from '..';
+import type { MiniStage } from '..';
 import { lineLengthM } from '../geo';
 import type { Monster, Workout } from '../types';
 
@@ -264,5 +265,52 @@ describe('오늘의 상자와 도감', () => {
     expect(s.dex.yarn).toEqual(['orange', 'pink']);
     const next = completeWalk(s, CONFIG.quest.walkSteps);
     expect(next.dex.yarn).toContain('white');
+  });
+});
+
+describe('미니게임', () => {
+  it('같은 스테이지는 늘 같은 길이고, 잘 고르면 보스를 이긴다', () => {
+    for (let st = 1; st <= 30; st++) {
+      const a = miniStage(st);
+      expect(miniStage(st)).toEqual(a);
+      // 기준 인원(스테이지에 맞게 큰 사람)이 매번 더 나은 문을 고른 경우
+      let best = CONFIG.mini.baseCount + 1 + Math.floor(st / 2);
+      for (const [l, r] of a.rows) best = Math.max(applyGate(best, l), applyGate(best, r));
+      expect(miniWin(a, best)).toBe(true);
+      // 매번 더 나쁜 문을 고르면 진다
+      let worst = CONFIG.mini.baseCount + 1 + Math.floor(st / 2);
+      for (const [l, r] of a.rows) worst = Math.min(applyGate(worst, l), applyGate(worst, r));
+      expect(miniWin(a, worst)).toBe(false);
+    }
+  });
+  it('1단계는 레벨 1, 펫 없이도 깰 수 있다', () => {
+    const a = miniStage(1);
+    let best = miniStartCount(1, null);
+    for (const [l, r] of a.rows) best = Math.max(applyGate(best, l), applyGate(best, r));
+    expect(miniWin(a, best)).toBe(true);
+  });
+  it('실뭉치가 0이 되면 거기서 끝난다', () => {
+    const st = { stage: 1, rows: [[{ kind: 'sub', n: 9 }, { kind: 'add', n: 1 }], [{ kind: 'add', n: 5 }, { kind: 'add', n: 5 }]], bossHp: 3, boss: 'bug' } as MiniStage;
+    expect(miniRun(st, 3, [0, 0])).toBe(0);
+    expect(miniRun(st, 3, [1, 0])).toBe(9);
+  });
+  it('번개는 달려야 생기고, 한 판에 하나 쓴다', () => {
+    let s = initialState(5, seeded(1));
+    expect(s.energy).toBe(CONFIG.mini.startEnergy);
+    for (let i = 0; i < CONFIG.mini.startEnergy; i++) s = miniStart(s);
+    expect(s.energy).toBe(0);
+    expect(miniStart(s)).toBe(s);
+    s = importWorkout(s, genDay(5), { id: 'm1', kind: 'run', indoor: true, label: '트레드밀', distanceKm: 4.6, durationMin: 30 }).state;
+    expect(s.energy).toBe(4);
+    s = importWorkout(s, genDay(5), { id: 'm2', kind: 'other', indoor: true, label: '요가', distanceKm: 0, durationMin: 40 }).state;
+    expect(s.energy).toBe(5);
+  });
+  it('지금 스테이지를 이겨야만 다음이 열리고 보상을 받는다', () => {
+    const s = initialState(5, seeded(1));
+    expect(miniFinish(s, 1, false)).toBe(s);
+    expect(miniFinish(s, 2, true)).toBe(s);
+    const w = miniFinish(s, 1, true);
+    expect(w.mini.stage).toBe(2);
+    expect(w.lint + w.yarn.white * CONFIG.lint.perWhite).toBe(CONFIG.mini.winLint);
   });
 });

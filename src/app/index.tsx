@@ -11,6 +11,7 @@ import { stepsSource, workoutSource } from '../services/workoutSource';
 import { useStore } from '../state/store';
 import { BattleModal } from '../ui/BattleModal';
 import { GameMap } from '../ui/GameMap';
+import { MiniGame } from '../ui/MiniGame';
 import { SummaryModal } from '../ui/SummaryModal';
 import { Bar, Btn, Card, H, Icon, Pill, RoundBtn, Stars, Sub, YarnCount, YarnIcon, s } from '../ui/bits';
 import { CHAR_PORTRAIT, ICON } from '../ui/images';
@@ -37,6 +38,7 @@ export default function MapScreen() {
   const [joy, setJoy] = useState(false);
   const [menu, setMenu] = useState(false);
   const [quest, setQuest] = useState(false);
+  const [mini, setMini] = useState(false);
   const [boxGot, setBoxGot] = useState<Partial<Yarn> | null>(null);
   const skin = useStore((st) => st.skin);
 
@@ -106,6 +108,7 @@ export default function MapScreen() {
         <View style={st.side}>
           <RoundBtn icon="map" label={view === '3d' ? '전체 지도' : '3D 탐험'} onPress={() => setView(view === '3d' ? 'map' : '3d')} />
           <RoundBtn icon="chest" label="퀘스트" badge={boxReady ? '!' : undefined} onPress={() => setQuest(true)} />
+          <RoundBtn icon="bolt" label="미니게임" badge={g.energy > 0 ? `${g.energy}` : undefined} onPress={() => setMini(true)} />
           <RoundBtn icon="knit" label="운동 기록" onPress={() => setPicker(true)} />
           <RoundBtn icon="gear" label="메뉴" onPress={() => setMenu(true)} />
         </View>
@@ -125,7 +128,7 @@ export default function MapScreen() {
             </View>
           </View>
           <View style={s.wrap}>
-            <HudChip icon={<Icon name="bolt" size={20} />} text={`${g.storedHits}`} label="쌓아둔 타수" />
+            <HudChip icon={<Icon name="fist" size={20} />} text={`${g.storedHits}`} label="쌓아둔 타수" />
             <HudChip icon={<YarnIcon color="white" size={20} />} text={`${g.yarn.white}`} label="흰 실" />
             <HudChip icon={<Icon name="lint" size={20} />} text={`${g.lint}/${CONFIG.lint.perWhite}`} label="실밥" />
           </View>
@@ -336,6 +339,7 @@ export default function MapScreen() {
 
       <BattleModal battle={battle} pet={pet} workoutLabel={report?.workout.label ?? ''} onDone={() => setBattleIdx((i) => i + 1)} />
       <SummaryModal report={battle ? null : report} onClose={() => setReport(null)} />
+      <MiniGame visible={mini} onClose={() => setMini(false)} />
       <BattleModal battle={liveBattle} pet={pet} workoutLabel="쌓아둔 타수" onDone={() => setLiveBattle(null)} />
     </SafeAreaView>
   );

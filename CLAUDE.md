@@ -33,6 +33,7 @@ src/game/         게임 규칙. 순수 TypeScript. React·Expo를 import하지 
   spawn.ts        날짜별 실 배치 (날짜가 같으면 모두 같은 지도)
   rules.ts        운동 인정, 줍기, 전투, 성장
   crew.ts         대항전 점수, 가짜 크루원 시뮬레이션
+  minigame.ts     미니게임(실뭉치 달리기) 스테이지와 승패
   engine.ts       상태를 바꾸는 유일한 곳. 전부 (상태) => 새 상태
 src/services/     바깥 세계와 닿는 문. 위치·지형 타일(tileSource)은 실제 구현, 운동 기록·걸음 수는 아직 가짜.
 src/state/        zustand 저장소. AsyncStorage에 저장

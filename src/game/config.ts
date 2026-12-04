@@ -17,6 +17,11 @@ export const CONFIG = {
   /** boxNeed: 매일 퀘스트 3개 중 이만큼 하면 오늘의 상자가 열린다. boxGoldChance: 상자에서 금실이 나올 확률 */
   quest: { walkSteps: 3000, crewKm: 80, boxNeed: 2, boxGoldChance: 0.1 },
   crew: { size: 5, mateRate: 0.5, seasonPetWins: 2 },
+  /**
+   * 미니게임. 번개(energy)는 달려야 생긴다: 러닝 1km 에 1개, 다른 운동은 한 번에 1개.
+   * 보상은 실밥과 흰 실뿐이다(금실·경험치는 달리기에서만).
+   */
+  mini: { startEnergy: 3, energyPerKm: 1, energyOther: 1, energyCap: 10, baseCount: 2, rows: 6, extraRowsMax: 4, bossRatio: 0.5, bossRatioStep: 0.02, bossRatioMax: 0.85, bigBossEvery: 5, winLint: 3, bigBossWhite: 2 },
   /** 실시간 탐험. 걷는 속도는 탭, 달리는 속도는 자동, 그보다 빠르면 멈춤 */
   live: { tapRadiusM: 50, revealRadiusM: 150, walkCap: 5, runMinKmh: 6, maxKmh: 20, storedHitsCap: 20 },
   /** 실밥: 탐험 중 발밑에 촘촘히 깔리는 작은 보상. 지나가면 저절로 붙고, 모이면 흰 실이 된다. */

@@ -83,6 +83,10 @@ export type GameState = {
   lint: number;
   /** routes: 오늘 뜬 길의 수. knitRoutes의 마지막 N개가 오늘 것이다. */
   today: { collected: string[]; imported: string[]; bugDone: boolean; didWorkout: boolean; routes: number; walkPicks: number; liveFought: string[]; lint: number; boxOpened: boolean };
+  /** 미니게임 입장에 쓰는 번개. 운동 기록을 반영하면 생긴다. */
+  energy: number;
+  /** 미니게임 진행: 다음에 도전할 스테이지 */
+  mini: { stage: number };
   /** 도감: 한 번이라도 얻은 실 색, 잡은 몬스터 수 */
   dex: { yarn: YarnColor[]; bug: number; hidden: number };
   quests: { walkDone: boolean; pin: string | null; pinDone: boolean; cheered: boolean; cheersReceived: number };
