@@ -4,6 +4,7 @@ import { distToLineM, lineLengthM, moveMeters, pointAtM } from './geo';
 import { addXp, canPay, collect, creditOf, levelCost, pay, pickupRadiusM, simulateBattle } from './rules';
 import { metersBetween } from './geo';
 import type { BattleResult, DayWorld, GameState, LatLng, LiveEvent, LiveMode, Monster, Pet, PetType, Rand, RunReport, Workout, YarnColor } from './types';
+import { lintAround } from './spawn';
 import { CORRIDORS, areasTouched, corridorById, zoneOf } from './world';
 
 /**
@@ -14,7 +15,7 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 export const weekOf = (day: number) => Math.floor(day / 7);
 export const activePet = (s: GameState): Pet | null => (s.active >= 0 ? s.pets[s.active] ?? null : null);
 export const hasPet = (s: GameState, t: PetType) => s.pets.some((p) => p.type === t);
-const freshToday = (): GameState['today'] => ({ collected: [], imported: [], bugDone: false, didWorkout: false, routes: 0, walkPicks: 0, liveFought: [] });
+const freshToday = (): GameState['today'] => ({ collected: [], imported: [], bugDone: false, didWorkout: false, routes: 0, walkPicks: 0, liveFought: [], lint: 0 });
 const freshQuests = (cheersReceived = 0): GameState['quests'] => ({ walkDone: false, pin: null, pinDone: false, cheered: false, cheersReceived });
 
 export function initialState(day: number, rand: Rand): GameState {
@@ -34,6 +35,7 @@ export function initialState(day: number, rand: Rand): GameState {
     knitted: {},
     hidden: null,
     storedHits: 0,
+    lint: 0,
     today: freshToday(),
     quests: freshQuests(),
     week,
@@ -299,6 +301,18 @@ export function liveTick(prev: GameState, world: DayWorld, pos: LatLng, speedKmh
     s.hidden.revealed = true;
     events.push({ t: 'reveal' });
   }
+  // 실밥은 걷든 달리든 지나가면 붙는다.
+  const L = CONFIG.lint;
+  const fluff = s.today.lint < L.dailyCap ? lintAround(s.day, pos, L.radiusM).filter((f) => !s.today.collected.includes(f.id)).slice(0, L.dailyCap - s.today.lint) : [];
+  if (fluff.length > 0) {
+    s.today.collected.push(...fluff.map((f) => f.id));
+    s.today.lint += fluff.length;
+    s.lint += fluff.length;
+    const white = Math.floor(s.lint / L.perWhite);
+    s.lint -= white * L.perWhite;
+    s.yarn.white += white;
+    events.push({ t: 'lint', n: fluff.length, white });
+  }
   if (mode === 'run') {
     const c = collect(world, [pos], pet, s.today.collected);
     s.today.collected.push(...c.ids);
@@ -320,7 +334,7 @@ export function liveTick(prev: GameState, world: DayWorld, pos: LatLng, speedKmh
   }
   if (events.length === 0) return { state: prev, events };
   const last = events[events.length - 1];
-  s.feed = last.t === 'yarn' ? `${YARN[last.color].name} ${last.n}개를 주웠습니다.` : last.t === 'reveal' ? '히든 몬스터의 정확한 위치를 찾았습니다. 달려서 잡을 수 있습니다.' : last.result.win ? `${last.result.monster.name} 처치.` : `${last.result.monster.name}: ${last.result.reason}. 체력 ${last.result.hpLeft} 남음.`;
+  s.feed = last.t === 'lint' ? (last.white ? `실밥 ${L.perWhite}개가 모여 흰 실 ${last.white}개가 됐습니다.` : `실밥을 주웠습니다. ${s.lint}/${L.perWhite}`) : last.t === 'yarn' ? `${YARN[last.color].name} ${last.n}개를 주웠습니다.` : last.t === 'reveal' ? '히든 몬스터의 정확한 위치를 찾았습니다. 달려서 잡을 수 있습니다.' : last.result.win ? `${last.result.monster.name} 처치.` : `${last.result.monster.name}: ${last.result.reason}. 체력 ${last.result.hpLeft} 남음.`;
   return { state: s, events };
 }
 

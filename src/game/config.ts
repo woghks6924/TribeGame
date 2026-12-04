@@ -17,6 +17,8 @@ export const CONFIG = {
   crew: { size: 5, mateRate: 0.5, seasonPetWins: 2 },
   /** 실시간 탐험. 걷는 속도는 탭, 달리는 속도는 자동, 그보다 빠르면 멈춤 */
   live: { tapRadiusM: 50, revealRadiusM: 150, walkCap: 5, runMinKmh: 6, maxKmh: 20, storedHitsCap: 20 },
+  /** 실밥: 탐험 중 발밑에 촘촘히 깔리는 작은 보상. 지나가면 저절로 붙고, 모이면 흰 실이 된다. */
+  lint: { cellM: 50, chance: 0.45, radiusM: 25, perWhite: 5, dailyCap: 60 },
 } as const;
 
 export const YARN: Record<YarnColor, { name: string; where: string; hex: string }> = {

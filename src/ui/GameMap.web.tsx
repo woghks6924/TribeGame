@@ -19,8 +19,8 @@ export function GameMap({ game: g, world, me }: { game: GameState; world: DayWor
   const todays = g.today.routes > 0 ? g.knitRoutes.slice(-g.today.routes) : [];
   const dragon = hasPet(g, 'dragon') || !!g.hidden?.revealed;
   return (
-    <View style={{ backgroundColor: C.panel, borderBottomWidth: 1, borderBottomColor: C.line }}>
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ display: 'block', width: '100%' }} role="img" aria-label="오늘의 실 지도">
+    <View style={{ flex: 1, backgroundColor: C.panel }}>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ display: 'block', width: '100%', height: '100%' }} role="img" aria-label="오늘의 실 지도">
         <polyline points={pts(RIVER)} fill="none" stroke={C.line} strokeWidth={600 / mPerUnit} strokeLinecap="round" strokeLinejoin="round" />
         {CORRIDORS.map((c) => (
           <g key={c.id}>

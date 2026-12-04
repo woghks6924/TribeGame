@@ -1,4 +1,4 @@
-import { lineLengthM, pointAtM } from '../game/geo';
+import { lineLengthM, moveMeters, pointAtM } from '../game/geo';
 import type { LatLng } from '../game';
 
 export type Fix = { pos: LatLng; speedKmh: number | null };
@@ -27,6 +27,33 @@ export function simulatedLocation(route: LatLng[], speedKmh: number): LocationSo
         }
       }, 700);
       onFix({ pos: route[0], speedKmh });
+      return () => clearInterval(timer);
+    },
+  };
+}
+
+/** 개발용 조이스틱이 가리키는 방향. x는 동쪽, y는 북쪽, 크기는 0~1. */
+export const joystick = { x: 0, y: 0, run: false };
+
+/**
+ * 개발용 조이스틱 이동. 실제 위치 대신 화면의 조이스틱으로 캐릭터를 움직여 탐험의 느낌을 본다.
+ * 걷기는 시속 4km, 달리기는 시속 9km로 치되 화면에서는 30배 빠르게 움직인다.
+ */
+export function joystickLocation(startAt: LatLng): LocationSource {
+  return {
+    async start(onFix) {
+      let pos = startAt;
+      joystick.x = 0;
+      joystick.y = 0;
+      onFix({ pos, speedKmh: 0 });
+      const timer = setInterval(() => {
+        const mag = Math.hypot(joystick.x, joystick.y);
+        if (mag < 0.15) return;
+        const speedKmh = joystick.run ? 9 : 4;
+        const stepM = (speedKmh / 3.6) * 0.1 * 30;
+        pos = moveMeters(pos, (joystick.x / mag) * stepM, (joystick.y / mag) * stepM);
+        onFix({ pos, speedKmh });
+      }, 100);
       return () => clearInterval(timer);
     },
   };

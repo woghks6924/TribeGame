@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, SAMPLE_RUNS, liveFightBug, liveModeOf, liveTapYarn, liveTick, cheer, completeWalk, creditOf, exchangeWhite, genDay, importWorkout, initialState, knitPet, seeded, setPin, simulateBattle, startDay, teamScore, tierOf } from '..';
+import { CONFIG, SAMPLE_RUNS, lintAround, liveFightBug, liveModeOf, liveTapYarn, liveTick, cheer, completeWalk, creditOf, exchangeWhite, genDay, importWorkout, initialState, knitPet, seeded, setPin, simulateBattle, startDay, teamScore, tierOf } from '..';
 import { lineLengthM } from '../geo';
 import type { Monster, Workout } from '../types';
 
@@ -147,7 +147,7 @@ describe('실시간 탐험', () => {
   });
   it('걷는 속도에서는 자동으로 줍지 않고, 차 속도에서는 아무 일도 없다', () => {
     const s = initialState(day, seeded(1));
-    expect(liveTick(s, world, color.pos, 4, 0).state).toBe(s);
+    expect(liveTick(s, world, color.pos, 4, 0).events.some((e) => e.t === 'yarn')).toBe(false);
     expect(liveTick(s, world, color.pos, 40, 0).state).toBe(s);
   });
   it('걸으면서 탭으로 줍되 하루 제한이 있고 금실은 못 줍는다', () => {
@@ -173,11 +173,28 @@ describe('실시간 탐험', () => {
     const s = initialState(day, seeded(1));
     s.hidden = { ...mon(14), id: 'h', hidden: true, daysLeft: 3 };
     const walked = liveTick(s, world, s.hidden.pos, 4, 0);
-    expect(walked.events).toEqual([{ t: 'reveal' }]);
+    expect(walked.events.filter((e) => e.t !== 'lint')).toEqual([{ t: 'reveal' }]);
     expect(walked.state.hidden!.hp).toBe(14);
     const ran = liveTick(walked.state, world, s.hidden.pos, 9, 5);
     expect(ran.events.some((e) => e.t === 'battle')).toBe(true);
     expect(ran.state.hidden!.hp).toBe(9);
     expect(liveTick(ran.state, world, s.hidden.pos, 9, 6).events.filter((e) => e.t === 'battle')).toHaveLength(0);
+  });
+});
+
+describe('실밥', () => {
+  const day = 42;
+  const spot = { lat: 37.57, lng: 126.985 };
+  it('같은 날 같은 자리에는 같은 실밥이 있고, 강물 위에는 없다', () => {
+    expect(lintAround(day, spot, 300)).toEqual(lintAround(day, spot, 300));
+    expect(lintAround(day, spot, 300).length).toBeGreaterThan(10);
+    expect(lintAround(day, { lat: 37.512, lng: 126.995 }, 100)).toHaveLength(0);
+  });
+  it('걸어서 지나가면 붙고, 5개가 모이면 흰 실이 된다', () => {
+    let s = initialState(day, seeded(1));
+    for (const f of lintAround(day, spot, 400).slice(0, 12)) s = liveTick(s, genDay(day), f.pos, 4, 0).state;
+    expect(s.today.lint).toBeGreaterThanOrEqual(10);
+    expect(s.yarn.white).toBe(Math.floor(s.today.lint / CONFIG.lint.perWhite));
+    expect(s.lint).toBe(s.today.lint % CONFIG.lint.perWhite);
   });
 });

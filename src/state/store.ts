@@ -2,17 +2,18 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { Vibration } from 'react-native';
-import { genDay, importWorkout, initialState, liveFightBug, liveModeOf, liveTapYarn, liveTick, startDay } from '../game';
+import { CONFIG, genDay, importWorkout, initialState, liveFightBug, liveModeOf, liveTapYarn, liveTick, startDay } from '../game';
 import type { BattleResult, DayWorld, GameState, LatLng, RunReport, Workout } from '../game';
-import { metersBetween } from '../game/geo';
+import { metersBetween, toXY } from '../game/geo';
 import type { Fix, LocationSource, Stop } from '../services/liveLocation';
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 export const realDay = () => Math.floor((Date.now() + KST_OFFSET_MS) / 86_400_000);
 
 /** 실시간 탐험의 현재 상태. 저장하지 않는다. */
-export type Live = { on: boolean; me: LatLng | null; speedKmh: number; sessionKm: number; note: string };
-const liveOff: Live = { on: false, me: null, speedKmh: 0, sessionKm: 0, note: '' };
+/** heading: 진행 방향(라디안). 0이 북쪽, 시계 방향으로 커진다. */
+export type Live = { on: boolean; me: LatLng | null; speedKmh: number; sessionKm: number; heading: number; note: string };
+const liveOff: Live = { on: false, me: null, speedKmh: 0, sessionKm: 0, heading: 0, note: '' };
 let stopLive: Stop | null = null;
 let lastFixAt = 0;
 
@@ -78,32 +79,41 @@ export const useStore = create<Store>()(
           lastFixAt = now;
           const sessionKm = liveModeOf(speedKmh) === 'paused' ? live.sessionKm : live.sessionKm + stepM / 1000;
           const { state, events } = liveTick(game, get().world(), f.pos, speedKmh, sessionKm);
-          if (events.length > 0) Vibration.vibrate();
-          set({ game: state, live: { ...live, me: f.pos, speedKmh, sessionKm } });
+          if (events.some((e) => e.t !== 'lint' || e.white > 0)) Vibration.vibrate();
+          const d = live.me && stepM > 1 ? toXY(f.pos, live.me) : null;
+          const heading = d ? Math.atan2(d.x, d.y) : live.heading;
+          set({ game: state, live: { ...live, me: f.pos, speedKmh, sessionKm, heading } });
         };
         stopLive = await source.start(onFix, (message) => get().liveStop(message));
       },
       liveStop: (note = '') => {
         stopLive?.();
         stopLive = null;
-        set((s) => ({ live: { ...liveOff, note, sessionKm: note ? s.live.sessionKm : 0 } }));
+        // 끝낸 자리는 남겨 둔다. 3D 화면이 마지막 위치를 계속 보여준다.
+        set((s) => ({ live: { ...liveOff, note, me: s.live.me, heading: s.live.heading } }));
       },
       liveTap: (yarnId) => {
         const { live, game } = get();
-        if (live.me) set({ game: liveTapYarn(game, get().world(), live.me, yarnId) });
+        if (!live.on || !live.me) return;
+        const next = liveTapYarn(game, get().world(), live.me, yarnId);
+        if (next !== game) return set({ game: next });
+        // 못 주운 이유를 알려준다.
+        const y = get().world().yarns.find((v) => v.id === yarnId);
+        const why = !y ? '' : y.color === 'gold' || y.color === 'silver' ? '금실과 은실은 달려야 주울 수 있습니다.' : game.today.walkPicks >= CONFIG.live.walkCap ? '오늘 산책 줍기를 다 썼습니다. 달리면 제한 없이 줍습니다.' : `더 가까이 가야 합니다(${CONFIG.live.tapRadiusM}m 안).`;
+        if (why) set({ game: { ...game, feed: why } });
       },
       liveFight: () => {
         const { live, game } = get();
-        if (!live.me) return null;
+        if (!live.on || !live.me) return null;
         const { state, result } = liveFightBug(game, get().world(), live.me);
-        set({ game: state });
+        set({ game: result ? state : { ...game, feed: game.storedHits > 0 ? '좀벌레에게 더 가까이 가야 합니다.' : '쌓아둔 타수가 없습니다. 운동 기록을 반영하면 쌓입니다.' } });
         return result;
       },
     }),
     {
       name: 'tribe-race-v0',
       // 저장 모양이 바뀌면 숫자를 올린다. 그레이박스 단계에서는 옛 저장을 버리고 새로 시작한다.
-      version: 2,
+      version: 3,
       migrate: () => ({ game: initialState(realDay(), Math.random), devOffset: 0 }),
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({ game: s.game, devOffset: s.devOffset }),

@@ -46,7 +46,7 @@ export function GameMap({ game: g, world, me }: { game: GameState; world: DayWor
 }
 
 const st = StyleSheet.create({
-  map: { height: '42%' },
+  map: { flex: 1 },
   yarn: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5, borderColor: '#fff' },
   yarnRare: { width: 16, height: 16, borderRadius: 8 },
   me: { width: 18, height: 18, borderRadius: 9, backgroundColor: C.accent, borderWidth: 3, borderColor: '#fff' },

@@ -4,7 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CONFIG, CORRIDORS, PETS, SAMPLE_RUNS, YARN, activePet, completeWalk, corridorById, hasPet, liveModeOf, liveNearby, setActivePet, setPin, tierOf } from '../game';
 import type { BattleResult, RunReport, Workout } from '../game';
 import { deviceLocation } from '../services/deviceLocation';
-import { simulatedLocation } from '../services/liveLocation';
+import { joystickLocation, simulatedLocation } from '../services/liveLocation';
+import { World3D } from '../three/World3D';
+import { Joystick } from '../ui/Joystick';
 import { stepsSource, workoutSource } from '../services/workoutSource';
 import { useStore } from '../state/store';
 import { BattleModal } from '../ui/BattleModal';
@@ -27,6 +29,8 @@ export default function MapScreen() {
   const liveTap = useStore((st) => st.liveTap);
   const liveFight = useStore((st) => st.liveFight);
   const [liveBattle, setLiveBattle] = useState<BattleResult | null>(null);
+  const [view, setView] = useState<'3d' | 'map'>('3d');
+  const [joy, setJoy] = useState(false);
 
   const [picker, setPicker] = useState(false);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
@@ -45,6 +49,16 @@ export default function MapScreen() {
   const near = live.on && live.me ? liveNearby(g, world, live.me) : null;
   const exact = g.hidden ? hasPet(g, 'dragon') || !!g.hidden.revealed : false;
   // 가상 이동은 찜한 코스가 있으면 그 길을, 없으면 반포 한강을 따라간다.
+  const home = simRouteStart(g.quests.pin);
+  const startJoy = () => {
+    setJoy(true);
+    setView('3d');
+    liveStart(joystickLocation(live.me ?? home));
+  };
+  const startOther = (source: Parameters<typeof liveStart>[0]) => {
+    setJoy(false);
+    liveStart(source);
+  };
   const simRoute = (g.quests.pin ? corridorById(g.quests.pin)?.line : undefined) ?? SAMPLE_RUNS[0].route;
 
   const onPick = (w: Workout) => {
@@ -64,7 +78,30 @@ export default function MapScreen() {
   return (
     <SafeAreaView style={st.screen} edges={['top']}>
       <StatusHeader />
-      <GameMap game={g} world={world} me={live.me} />
+      <View style={st.stage}>
+        {view === '3d' ? (
+          <World3D game={g} world={world} me={live.me ?? home} heading={live.heading} mode={live.on ? mode : 'idle'} onTapYarn={liveTap} onTapBug={() => setLiveBattle(liveFight())} />
+        ) : (
+          <GameMap game={g} world={world} me={live.me} />
+        )}
+        <View style={st.toggle}>
+          <Chip label="3D 탐험" on={view === '3d'} onPress={() => setView('3d')} />
+          <Chip label="전체 지도" on={view === 'map'} onPress={() => setView('map')} />
+        </View>
+        {view === '3d' ? (
+          <View style={st.hud} pointerEvents="none">
+            <Text style={st.hudText}>
+              실밥 {g.lint}/{CONFIG.lint.perWhite} · 흰 실 {g.yarn.white} · 타수 {g.storedHits}
+            </Text>
+          </View>
+        ) : null}
+        {view === '3d' && live.on && joy ? <Joystick /> : null}
+        {view === '3d' && !live.on ? (
+          <View style={st.startBox}>
+            <Btn label="조이스틱으로 돌아다니기" onPress={startJoy} />
+          </View>
+        ) : null}
+      </View>
 
       <ScrollView contentContainerStyle={st.panel}>
         <Btn label="오늘 운동 가져오기" onPress={() => setPicker(true)} />
@@ -85,7 +122,7 @@ export default function MapScreen() {
                 {mode === 'run'
                   ? '범위 안의 실을 자동으로 줍고 진동으로 알려줍니다. 화면을 보지 않아도 됩니다.'
                   : mode === 'walk'
-                    ? `50m 안의 실을 눌러서 줍습니다. 오늘 ${g.today.walkPicks}/${CONFIG.live.walkCap}개. 금실과 은실, 히든 몬스터는 달려야 얻습니다.`
+                    ? `파란 원 안의 실을 눌러서 줍습니다. 오늘 ${g.today.walkPicks}/${CONFIG.live.walkCap}개. 금실과 은실, 히든 몬스터는 달려야 얻습니다.`
                     : `시속 ${CONFIG.live.maxKmh}km를 넘으면 탐험이 멈춥니다.`}
               </Sub>
               {mode === 'walk' && near ? (
@@ -105,13 +142,13 @@ export default function MapScreen() {
             <>
               <Sub>지도를 보며 움직이면서 실을 줍고 몬스터를 만납니다. 걸을 때는 눌러서, 달릴 때는 자동으로 줍습니다. 운동 기록(경험치, 연속일, 크루 점수)은 끝난 뒤 '오늘 운동 가져오기'로 반영합니다.</Sub>
               {live.note ? <Text style={s.sub}>{live.note}</Text> : null}
-              {deviceLocation ? <Btn label="탐험 시작" onPress={() => liveStart(deviceLocation!)} /> : <Sub>웹 미리보기에서는 실제 위치를 쓸 수 없어 가상 이동으로만 해볼 수 있습니다.</Sub>}
+              {deviceLocation ? <Btn label="내 위치로 탐험 시작" onPress={() => startOther(deviceLocation!)} /> : <Sub>웹 미리보기에서는 실제 위치를 쓸 수 없습니다. 위 3D 화면의 조이스틱이나 아래 가상 이동으로 해봅니다.</Sub>}
               <View style={s.row}>
                 <View style={{ flex: 1 }}>
-                  <Btn small ghost label="개발용: 가상 걷기" onPress={() => liveStart(simulatedLocation(simRoute, 4))} />
+                  <Btn small ghost label="개발용: 가상 걷기" onPress={() => startOther(simulatedLocation(simRoute, 4))} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Btn small ghost label="개발용: 가상 달리기" onPress={() => liveStart(simulatedLocation(simRoute, 9))} />
+                  <Btn small ghost label="개발용: 가상 달리기" onPress={() => startOther(simulatedLocation(simRoute, 9))} />
                 </View>
               </View>
             </>
@@ -199,6 +236,11 @@ export default function MapScreen() {
   );
 }
 
+/** 조이스틱·3D 화면의 시작 위치: 찜한 코스가 있으면 그 길의 시작점, 없으면 반포 한강 */
+function simRouteStart(pin: string | null) {
+  return (pin ? corridorById(pin)?.line[0] : undefined) ?? SAMPLE_RUNS[0].route[0];
+}
+
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={[st.chip, on && { borderColor: C.accent }]}>
@@ -209,6 +251,11 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
+  stage: { height: '48%', backgroundColor: '#DDE2E6', borderBottomWidth: 1, borderBottomColor: C.line, overflow: 'hidden' },
+  hud: { position: 'absolute', top: 10, left: 10, backgroundColor: 'rgba(246,247,248,0.9)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: C.line },
+  hudText: { fontSize: 12, fontWeight: '600', color: C.ink, fontVariant: ['tabular-nums'] },
+  toggle: { position: 'absolute', top: 10, right: 10, flexDirection: 'row', gap: 6 },
+  startBox: { position: 'absolute', left: 16, right: 16, bottom: 14 },
   panel: { padding: 16, gap: 14, paddingBottom: 32 },
   chip: { borderWidth: 1, borderColor: C.line, backgroundColor: C.panel, borderRadius: 999, paddingHorizontal: 12, minHeight: 36, justifyContent: 'center' },
   quest: { flexDirection: 'row', alignItems: 'center', gap: 10 },

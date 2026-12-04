@@ -79,8 +79,10 @@ export type GameState = {
   hidden: Monster | null;
   /** 운동할 때마다 쌓이는 타수. 걷다가 몬스터를 만나면 여기서 꺼내 쓴다. */
   storedHits: number;
+  /** 흰 실이 되기 전까지 모인 실밥 수 */
+  lint: number;
   /** routes: 오늘 뜬 길의 수. knitRoutes의 마지막 N개가 오늘 것이다. */
-  today: { collected: string[]; imported: string[]; bugDone: boolean; didWorkout: boolean; routes: number; walkPicks: number; liveFought: string[] };
+  today: { collected: string[]; imported: string[]; bugDone: boolean; didWorkout: boolean; routes: number; walkPicks: number; liveFought: string[]; lint: number };
   quests: { walkDone: boolean; pin: string | null; pinDone: boolean; cheered: boolean; cheersReceived: number };
   week: Week;
   feed: string;
@@ -90,7 +92,8 @@ export type LiveMode = 'walk' | 'run' | 'paused';
 export type LiveEvent =
   | { t: 'yarn'; color: YarnColor; n: number }
   | { t: 'battle'; result: BattleResult }
-  | { t: 'reveal' };
+  | { t: 'reveal' }
+  | { t: 'lint'; n: number; white: number };
 
 export type RunReport = {
   workout: Workout;
