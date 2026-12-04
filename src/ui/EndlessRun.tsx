@@ -15,10 +15,10 @@ import { Runner3D } from '../three/Runner3D';
  * 화면 왼쪽을 누르면 한 줄 왼쪽, 오른쪽을 누르면 한 줄 오른쪽.
  * 그림은 3D(src/three/Runner3D.tsx, 캐릭터 뒤 시점)이고, 3D 를 못 쓰는 브라우저에서만 위에서 본 2D 로 대신한다.
  */
-type Thing = { lane: 0 | 1 | 2; kind: 'bug' | 'yarn'; color: YarnColor; taken?: boolean };
+type Thing = { lane: 0 | 1 | 2; kind: 'bug' | 'yarn' | 'boost'; color: YarnColor; taken?: boolean };
 type Row = { at: number; things: Thing[] };
 /** x: 지금 있는 줄(0~2, 옮기는 중에는 소수) */
-type Game = { t: number; d: number; lane: 0 | 1 | 2; x: number; y: number; jump: number; rows: Row[]; nextAt: number; yarns: number; over: boolean; overT: number; hud: number; pop: { text: string; age: number } | null };
+type Game = { t: number; d: number; lane: 0 | 1 | 2; x: number; y: number; jump: number; rows: Row[]; nextAt: number; yarns: number; over: boolean; overT: number; hud: number; boost: number; pop: { text: string; age: number } | null };
 /** 앞으로 이만큼(m)까지 장애물을 미리 깔아 둔다. 3D 시야보다 길어야 한다. */
 const AHEAD_M = 60;
 
@@ -42,6 +42,8 @@ function makeTrail(from: number, to: number): Row[] {
   const color = pickColor();
   const out: Row[] = [];
   for (let at = from + 1.4; at < to - 1.4; at += 1.3) out.push({ at, things: [{ lane, kind: 'yarn', color: color === 'gold' && out.length ? 'orange' : color }] });
+  // 실뭉치 줄 끝에 가끔 부스터(별)
+  if (out.length > 2 && Math.random() < CONFIG.endless.boostChance) out[out.length - 1].things[0] = { lane, kind: 'boost', color: 'gold' };
   return out;
 }
 
@@ -61,7 +63,7 @@ export function EndlessRun({ w, h, onExit }: { w: number; h: number; onExit: () 
     if (g.energy <= 0) return;
     act(miniStart);
     const firstAt = CONFIG.endless.firstGapM;
-    game.current = { t: 0, d: 0, lane: 1, x: 1, y: 0, jump: -1, rows: [...makeTrail(4, firstAt), makeRow(firstAt, 0)], nextAt: firstAt + endlessGap(0), yarns: 0, over: false, overT: 0, hud: 0, pop: null };
+    game.current = { t: 0, d: 0, lane: 1, x: 1, y: 0, jump: -1, rows: [...makeTrail(4, firstAt), makeRow(firstAt, 0)], nextAt: firstAt + endlessGap(0), yarns: 0, over: false, overT: 0, hud: 0, boost: 0, pop: null };
     setPhase('run');
   };
 
@@ -82,7 +84,9 @@ export function EndlessRun({ w, h, onExit }: { w: number; h: number; onExit: () 
       return;
     }
     gm.t += dt;
-    gm.d += endlessSpeed(gm.t) * dt;
+    const wasBoost = gm.boost > 0;
+    gm.boost = Math.max(0, gm.boost - dt);
+    gm.d += endlessSpeed(gm.t) * (gm.boost > 0 ? 1.35 : 1) * dt;
     gm.x += (gm.lane - gm.x) * Math.min(1, dt * 16);
     if (gm.jump >= 0) {
       gm.jump += dt;
@@ -104,13 +108,27 @@ export function EndlessRun({ w, h, onExit }: { w: number; h: number; onExit: () 
     for (const row of gm.rows) {
       if (row.at > gm.d + 0.35 || row.at < gm.d - 0.45) continue;
       for (const th of row.things) {
-        if (th.taken || th.lane !== myLane) continue;
+        // 부스터 중에는 옆 줄 실뭉치까지 끌어온다
+        const reach = gm.boost > 0 && th.kind === 'yarn' ? 1 : 0;
+        if (th.taken || Math.abs(th.lane - myLane) > reach) continue;
+        if (th.kind === 'boost') {
+          th.taken = true;
+          gm.boost = E.boostSec;
+          gm.pop = { text: '부스터!', age: 0 };
+          changed = true;
+          continue;
+        }
         if (th.kind === 'yarn') {
           if (gm.y > E.clearM + 0.4) continue;
           th.taken = true;
           const n = th.color === 'gold' ? E.goldWorth : 1;
           gm.yarns += n;
           gm.pop = { text: `+${n * E.yarnScore}`, age: 0 };
+          changed = true;
+        } else if (gm.y < E.clearM && gm.boost > 0) {
+          // 부스터 중에는 좀벌레를 튕겨낸다
+          th.taken = true;
+          gm.pop = { text: '퉁!', age: 0 };
           changed = true;
         } else if (gm.y < E.clearM) {
           gm.over = true;
@@ -125,6 +143,7 @@ export function EndlessRun({ w, h, onExit }: { w: number; h: number; onExit: () 
     }
     // 3D 는 스스로 움직이므로 점수판과 물건 목록이 바뀔 때만 다시 그린다. 2D 는 매 프레임.
     gm.hud += dt;
+    if (wasBoost !== gm.boost > 0) changed = true;
     if (!gl || changed || gm.hud > 0.12) {
       gm.hud = 0;
       setFrame((n) => n + 1);
@@ -181,6 +200,8 @@ export function EndlessRun({ w, h, onExit }: { w: number; h: number; onExit: () 
               if (th.taken) return null;
               const y = playerY - (row.at - gm.d) * PX_PER_M;
               if (y < -60 || y > h + 40) return null;
+              if (th.kind === 'boost')
+                return <Image key={`${row.at}-${i}`} source={ICON.star} style={{ position: 'absolute', left: laneX(th.lane) - 20, top: y - 20, width: 40, height: 40 }} />;
               return th.kind === 'bug' ? (
                 <Image key={`${row.at}-${i}`} source={MONSTER_PORTRAIT.bug} style={[st.bug, { left: laneX(th.lane) - 28, top: y - 28 }]} />
               ) : (
@@ -207,6 +228,12 @@ export function EndlessRun({ w, h, onExit }: { w: number; h: number; onExit: () 
             <Text style={st.scoreText}>{endlessScore(gm.d, gm.yarns)}</Text>
             <Text style={st.scoreSub}>최고 {Math.max(g.mini.best ?? 0, endlessScore(gm.d, gm.yarns))}</Text>
           </View>
+          {gm.boost > 0 ? (
+            <View style={st.boost} pointerEvents="none">
+              <Image source={ICON.star} style={{ width: 22, height: 22 }} />
+              <Text style={st.boostText}>{gm.boost.toFixed(1)}</Text>
+            </View>
+          ) : null}
           <View style={st.yarns} pointerEvents="none">
             <YarnIcon color="orange" size={24} />
             <Text style={st.yarnsText}>{gm.yarns}</Text>
@@ -257,7 +284,7 @@ export function EndlessRun({ w, h, onExit }: { w: number; h: number; onExit: () 
               <>
                 <Image source={MONSTER_PORTRAIT.bug} style={st.face} />
                 <Text style={st.big}>최고 기록 {g.mini.best ?? 0}점</Text>
-                <Text style={st.note}>좀벌레는 피하거나 뛰어넘고, 실뭉치를 주우며 멀리 갑니다. 갈수록 빨라집니다. 점수 {CONFIG.endless.lintPer}점마다 실밥 1개.</Text>
+                <Text style={st.note}>좀벌레는 피하거나 뛰어넘고, 실뭉치를 주우며 멀리 갑니다. 별을 먹으면 잠깐 무적입니다. 갈수록 빨라집니다. 점수 {CONFIG.endless.lintPer}점마다 실밥 1개.</Text>
               </>
             )}
             <View style={[s.row, { alignSelf: 'stretch' }]}>
@@ -284,6 +311,8 @@ const st = StyleSheet.create({
   score: { position: 'absolute', top: 10, right: 12, alignItems: 'flex-end' },
   yarns: { position: 'absolute', top: 14, left: 12, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(39,48,74,0.8)', borderRadius: 999, paddingLeft: 6, paddingRight: 12, paddingVertical: 3 },
   yarnsText: { fontSize: 16, fontWeight: '900', color: '#FFFFFF', fontVariant: ['tabular-nums'] },
+  boost: { position: 'absolute', top: 52, left: 12, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.gold, borderRadius: 999, paddingLeft: 6, paddingRight: 12, paddingVertical: 3 },
+  boostText: { fontSize: 15, fontWeight: '900', color: '#4A3305', fontVariant: ['tabular-nums'] },
   pop: { position: 'absolute', left: 0, right: 0, textAlign: 'center', fontSize: 26, fontWeight: '900', color: C.goldDark },
   jumpBox: { position: 'absolute', right: 14, bottom: 18, width: 96 },
   scoreText: { fontSize: 40, fontWeight: '900', color: C.ink, fontVariant: ['tabular-nums'] },

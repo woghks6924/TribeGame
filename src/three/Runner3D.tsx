@@ -14,10 +14,10 @@ import { StaticModel } from './StaticModel';
  * 규칙과 진행은 src/ui/EndlessRun.tsx 가 갖고 있고, 여기는 매 프레임 advance 를 부르고 그리기만 한다.
  * 단위는 미터. 캐릭터는 z=0 에 서 있고 세계가 +z 로 흘러온다.
  */
-export type RunThing = { lane: 0 | 1 | 2; kind: 'bug' | 'yarn'; color: YarnColor; taken?: boolean };
+export type RunThing = { lane: 0 | 1 | 2; kind: 'bug' | 'yarn' | 'boost'; color: YarnColor; taken?: boolean };
 export type RunRow = { at: number; things: RunThing[] };
 /** y: 점프 높이(m). pet: 옆에서 같이 뛰는 펫 */
-export type RunState = { d: number; x: number; y: number; rows: RunRow[]; over: boolean };
+export type RunState = { d: number; x: number; y: number; rows: RunRow[]; over: boolean; boost: number };
 
 const LANE = 1.7;
 const DECO_GAP = 8;
@@ -28,18 +28,32 @@ function Scene({ game, advance, pet }: { game: RefObject<RunState | null>; advan
   const me = useRef<Group>(null);
   const deco = useRef<Group>(null);
   const shadow = useRef<Group>(null);
+  const aura = useRef<Group>(null);
+  const spin = useRef<Group[]>([]);
+  const lines = useRef<Group>(null);
   useFrame(({ camera }, dt) => {
     advance(Math.min(dt, 0.05));
     const gm = game.current;
     if (!gm) return;
     if (world.current) world.current.position.z = gm.d;
     if (deco.current) deco.current.position.z = gm.d % DECO_GAP;
+    for (const g of spin.current) if (g) g.rotation.y += dt * 3;
+    // 속도선: 빠를수록(부스터일 때 더) 진하게 보인다
+    if (lines.current) {
+      lines.current.position.z = (gm.d * 2.2) % 6;
+      lines.current.visible = gm.boost > 0 || gm.d > 120;
+    }
     if (me.current) {
       const tx = (gm.x - 1) * LANE;
       // 줄을 바꾸는 동안 몸을 살짝 기울인다
       me.current.rotation.z = (me.current.position.x - tx) * 0.25;
       me.current.position.x = tx;
       me.current.position.y = gm.y;
+      if (aura.current) {
+        aura.current.visible = gm.boost > 0;
+        aura.current.rotation.y += dt * 4;
+        aura.current.scale.setScalar(1 + Math.sin(gm.d * 3) * 0.06);
+      }
       // 그림자는 바닥에 남고, 높이 뛸수록 작아진다
       if (shadow.current) {
         shadow.current.position.x = tx;
@@ -50,6 +64,8 @@ function Scene({ game, advance, pet }: { game: RefObject<RunState | null>; advan
     }
   });
   const gm = game.current;
+  // 별 목록은 그릴 때마다 새로 모은다(지나간 별을 붙잡고 있지 않게)
+  spin.current = [];
   return (
     <>
       <color attach="background" args={['#BFE3F7']} />
@@ -105,6 +121,13 @@ function Scene({ game, advance, pet }: { game: RefObject<RunState | null>; advan
               <group key={`${row.at}-${i}`} position={[(th.lane - 1) * LANE, 0, -row.at]}>
                 {th.kind === 'bug' ? (
                   <MonsterModel hidden={false} />
+                ) : th.kind === 'boost' ? (
+                  <group position={[0, 0.8, 0]} ref={(g) => void (g && !spin.current.includes(g) && spin.current.push(g))}>
+                    <mesh>
+                      <octahedronGeometry args={[0.42, 0]} />
+                      <meshLambertMaterial color="#F2B632" emissive="#8A5A00" flatShading />
+                    </mesh>
+                  </group>
                 ) : (
                   <group position={[0, 0.3, 0]}>
                     <StaticModel
@@ -127,7 +150,25 @@ function Scene({ game, advance, pet }: { game: RefObject<RunState | null>; advan
       </group>
 
       {/* 캐릭터는 화면 안쪽(-z)을 보고 달린다 */}
+      <group ref={lines} visible={false}>
+        {Array.from({ length: 14 }, (_, i) => {
+          const side = i % 2 ? 1 : -1;
+          return (
+            <mesh key={i} position={[side * (2.8 + (i % 3) * 0.7), 0.6 + (i % 4) * 0.7, -i * 3.1]}>
+              <boxGeometry args={[0.04, 0.04, 2.2]} />
+              <meshBasicMaterial color="#FFFFFF" transparent opacity={0.7} />
+            </mesh>
+          );
+        })}
+      </group>
+
       <group ref={me}>
+        <group ref={aura} visible={false} position={[0, 0.95, 0]}>
+          <mesh>
+            <torusGeometry args={[0.95, 0.06, 8, 32]} />
+            <meshBasicMaterial color="#F2B632" transparent opacity={0.8} />
+          </mesh>
+        </group>
         <group rotation={[0, Math.PI, 0]}>
           <Avatar motion={gm?.over ? 'hit' : 'run'} once={gm?.over} />
           {pet ? (

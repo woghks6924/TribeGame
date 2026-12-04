@@ -25,9 +25,10 @@ export const CONFIG = {
   /**
    * 무한 달리기(펭귄 게임식). 점수 = 달린 거리(m) + 주운 실뭉치 × yarnScore.
    * 보상: 점수 lintPer 마다 실밥 1개(최대 lintCap), 최고 기록을 넘기면 흰 실 1개.
+   * 부스터(별): trail 줄 끝에 boostChance 로 놓인다. 먹으면 boostSec 동안 무적 + 옆 줄 실뭉치까지 끌어온다.
    * 점프: jumpSec 동안 jumpM 까지 뜬다. clearM 보다 높이 있으면 좀벌레를 넘는다. 금 실뭉치는 goldWorth 개로 친다.
    */
-  endless: { jumpSec: 0.62, jumpM: 1.7, clearM: 0.95, goldChance: 0.06, goldWorth: 5, trailChance: 0.55, speed: 9, speedUpPer10s: 1.2, maxSpeed: 22, yarnScore: 10, lintPer: 150, lintCap: 6, firstGapM: 18, gapM: 9, minGapM: 4.5 },
+  endless: { boostChance: 0.12, boostSec: 5, jumpSec: 0.62, jumpM: 1.7, clearM: 0.95, goldChance: 0.06, goldWorth: 5, trailChance: 0.55, speed: 9, speedUpPer10s: 1.2, maxSpeed: 22, yarnScore: 10, lintPer: 150, lintCap: 6, firstGapM: 18, gapM: 9, minGapM: 4.5 },
   /** 실시간 탐험. 걷는 속도는 탭, 달리는 속도는 자동, 그보다 빠르면 멈춤 */
   live: { tapRadiusM: 50, revealRadiusM: 150, walkCap: 5, runMinKmh: 6, maxKmh: 20, storedHitsCap: 20 },
   /** 실밥: 탐험 중 발밑에 촘촘히 깔리는 작은 보상. 지나가면 저절로 붙고, 모이면 흰 실이 된다. */
