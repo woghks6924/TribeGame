@@ -17,11 +17,11 @@ const query = `
 [out:json][timeout:180];
 (
   way["waterway"~"^(river|stream|canal)$"]${box};
-  way["natural"="water"]${box};
-  relation["natural"="water"]${box};
-  way["leisure"~"^(park|track|pitch)$"]${box};
-  way["landuse"~"^(forest|grass|recreation_ground)$"]${box};
-  way["natural"~"^(wood|scrub)$"]${box};
+  // 큰 공원·숲·호수는 여러 조각을 묶은 relation 으로 들어 있는 경우가 많다(서울숲 등). 둘 다 받는다.
+  wr["natural"="water"]${box};
+  wr["leisure"~"^(park|track|pitch)$"]${box};
+  wr["landuse"~"^(forest|grass|recreation_ground)$"]${box};
+  wr["natural"~"^(wood|scrub)$"]${box};
   way["highway"~"^(${withRoads ? 'footway|cycleway|path|pedestrian|living_street|residential|tertiary|secondary|primary' : 'footway|cycleway|path|pedestrian'})$"]${box};
 );
 out geom;`;
