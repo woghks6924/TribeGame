@@ -5,7 +5,10 @@ import { addXp, canPay, collect, creditOf, levelCost, pay, pickupRadiusM, simula
 import { metersBetween } from './geo';
 import type { BattleResult, DayWorld, GameState, LatLng, LiveEvent, LiveMode, Monster, Pet, PetType, Rand, RunReport, Workout, YarnColor } from './types';
 import { lintAround } from './spawn';
+import { seeded } from './rng';
 import { endlessLint } from './minigame';
+import { SHELTER_NAME, sheltersAlong, sheltersAround } from './shelters';
+import type { Shelter } from './shelters';
 import { CORRIDORS, areasTouched, corridorById, zoneOf } from './world';
 
 /**
@@ -16,11 +19,31 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 export const weekOf = (day: number) => Math.floor(day / 7);
 export const activePet = (s: GameState): Pet | null => (s.active >= 0 ? s.pets[s.active] ?? null : null);
 export const hasPet = (s: GameState, t: PetType) => s.pets.some((p) => p.type === t);
-const freshToday = (): GameState['today'] => ({ collected: [], imported: [], bugDone: false, didWorkout: false, routes: 0, walkPicks: 0, liveFought: [], lint: 0, boxOpened: false });
+const freshToday = (): GameState['today'] => ({ collected: [], imported: [], bugDone: false, didWorkout: false, routes: 0, walkPicks: 0, liveFought: [], lint: 0, boxOpened: false, shelters: [] });
 /** 상태를 돌려주기 직전에 부른다. 새로 얻은 실 색을 도감에 적는다. */
 function seal(prev: GameState, s: GameState): GameState {
   for (const k of Object.keys(s.yarn) as YarnColor[]) if (s.yarn[k] > prev.yarn[k] && !s.dex.yarn.includes(k)) s.dex.yarn.push(k);
   return s;
+}
+/** 도감에 몬스터 종류를 적는다 */
+function noteKind(s: GameState, m: Monster): void {
+  const k = m.kind ?? (m.hidden ? 'thief' : 'larva');
+  s.dex.kinds ??= [];
+  if (!s.dex.kinds.includes(k)) s.dex.kinds.push(k);
+}
+/** 쉼터 한 곳 들르기(상태를 직접 고친다). 하루 한도와 이미 들른 곳은 건너뛴다. */
+function takeShelter(s: GameState, sh: Shelter): boolean {
+  const C = CONFIG.shelter;
+  if (s.today.shelters.includes(sh.id) || s.today.shelters.length >= C.dailyCap) return false;
+  s.today.shelters.push(sh.id);
+  s.lint += C.lint;
+  // 같은 쉼터·같은 날이면 늘 같은 결과(씨앗)
+  const r = seeded((s.day * 31 + sh.id.length * 7 + sh.id.charCodeAt(sh.id.length - 1)) >>> 0);
+  if (r() < C.yarnChance) s.yarn[zoneOf(sh.pos)]++;
+  const white = Math.floor(s.lint / CONFIG.lint.perWhite);
+  s.lint -= white * CONFIG.lint.perWhite;
+  s.yarn.white += white;
+  return true;
 }
 const freshQuests = (cheersReceived = 0): GameState['quests'] => ({ walkDone: false, pin: null, pinDone: false, cheered: false, cheersReceived });
 
@@ -45,7 +68,7 @@ export function initialState(day: number, rand: Rand): GameState {
     today: freshToday(),
     energy: CONFIG.mini.startEnergy,
     mini: { stage: 1 },
-    dex: { yarn: ['orange', 'pink'], bug: 0, hidden: 0 },
+    dex: { yarn: ['orange', 'pink'], bug: 0, hidden: 0, kinds: [] },
     quests: freshQuests(),
     week,
     feed: '주황 실 3개와 분홍 실 2개로 시작합니다. 뜨개방에서 첫 펫을 떠 보세요.',
@@ -141,7 +164,7 @@ export function importWorkout(prev: GameState, world: DayWorld, w: Workout): { s
   s.storedHits = Math.min(CONFIG.live.storedHitsCap, s.storedHits + credit.hits);
   s.energy = Math.min(CONFIG.mini.energyCap, s.energy + (w.kind === 'run' ? Math.floor(w.distanceKm) * CONFIG.mini.energyPerKm : CONFIG.mini.energyOther));
 
-  const report: RunReport = { workout: w, tier: credit.tier, yarn: {}, pinBonus: null, battles: [], support: null, xp: credit.xp, levelUps: 0, level: s.avatar.level, streak: s.avatar.streak, hits, questGold: false };
+  const report: RunReport = { workout: w, tier: credit.tier, yarn: {}, pinBonus: null, battles: [], support: null, xp: credit.xp, levelUps: 0, level: s.avatar.level, streak: s.avatar.streak, hits, questGold: false, shelters: 0 };
   const give = (c: YarnColor, n: number) => {
     s.yarn[c] += n;
     report.yarn[c] = (report.yarn[c] ?? 0) + n;
@@ -162,6 +185,12 @@ export function importWorkout(prev: GameState, world: DayWorld, w: Workout): { s
       if (!me.areas.includes(id)) me.areas.push(id);
     });
     s.knitRoutes = [...s.knitRoutes, route].slice(-30);
+    const before = { ...s.yarn };
+    for (const sh of sheltersAlong(route)) if (takeShelter(s, sh)) report.shelters++;
+    (Object.keys(s.yarn) as YarnColor[]).forEach((k) => {
+      const d = s.yarn[k] - before[k];
+      if (d > 0) report.yarn[k] = (report.yarn[k] ?? 0) + d;
+    });
     s.today.routes++;
 
     const pin = s.quests.pin ? corridorById(s.quests.pin) : undefined;
@@ -178,6 +207,7 @@ export function importWorkout(prev: GameState, world: DayWorld, w: Workout): { s
       if (r.win) {
         s.today.bugDone = true;
         s.dex.bug++;
+        noteKind(s, world.bug);
         give(zoneOf(world.bug.pos), 2);
         report.xp += CONFIG.xp.bug;
       }
@@ -186,6 +216,7 @@ export function importWorkout(prev: GameState, world: DayWorld, w: Workout): { s
       const r = simulateBattle(s.hidden, hits, s.avatar.level, pet, s.avatar.streak);
       report.battles.push(r);
       if (r.win) {
+        noteKind(s, s.hidden);
         s.hidden = null;
         s.dex.hidden++;
         give('gold', 2);
@@ -204,6 +235,7 @@ export function importWorkout(prev: GameState, world: DayWorld, w: Workout): { s
       const killed = s.hidden.hp <= 0;
       report.support = { dmg, killed };
       if (killed) {
+        noteKind(s, s.hidden);
         s.hidden = null;
         s.dex.hidden++;
         give('gold', 1);
@@ -341,6 +373,7 @@ export function liveModeOf(speedKmh: number): LiveMode {
 function settleBattle(s: GameState, world: DayWorld, r: BattleResult): void {
   const m = r.monster;
   s.today.liveFought.push(m.id);
+  if (r.win) noteKind(s, m);
   if (m.hidden) {
     if (r.win) {
       s.hidden = null;
@@ -389,6 +422,7 @@ export function liveTick(prev: GameState, world: DayWorld, pos: LatLng, speedKmh
     events.push({ t: 'lint', n: fluff.length, white });
   }
   if (mode === 'run') {
+    for (const sh of sheltersAround(pos, CONFIG.shelter.radiusM)) if (takeShelter(s, sh)) events.push({ t: 'shelter', id: sh.id, name: SHELTER_NAME[sh.kind] });
     const c = collect(world, [pos], pet, s.today.collected);
     s.today.collected.push(...c.ids);
     (Object.keys(c.got) as YarnColor[]).forEach((k) => {
@@ -409,7 +443,7 @@ export function liveTick(prev: GameState, world: DayWorld, pos: LatLng, speedKmh
   }
   if (events.length === 0) return { state: prev, events };
   const last = events[events.length - 1];
-  s.feed = last.t === 'lint' ? (last.white ? `실밥 ${L.perWhite}개가 모여 흰 실 ${last.white}개가 됐습니다.` : `실밥을 주웠습니다. ${s.lint}/${L.perWhite}`) : last.t === 'yarn' ? `${YARN[last.color].name} ${last.n}개를 주웠습니다.` : last.t === 'reveal' ? '히든 몬스터의 정확한 위치를 찾았습니다. 달려서 잡을 수 있습니다.' : last.result.win ? `${last.result.monster.name} 처치.` : `${last.result.monster.name}: ${last.result.reason}. 체력 ${last.result.hpLeft} 남음.`;
+  s.feed = last.t === 'shelter' ? `${last.name}에 들러 실밥 ${CONFIG.shelter.lint}개를 받았습니다.` : last.t === 'lint' ? (last.white ? `실밥 ${L.perWhite}개가 모여 흰 실 ${last.white}개가 됐습니다.` : `실밥을 주웠습니다. ${s.lint}/${L.perWhite}`) : last.t === 'yarn' ? `${YARN[last.color].name} ${last.n}개를 주웠습니다.` : last.t === 'reveal' ? '히든 몬스터의 정확한 위치를 찾았습니다. 달려서 잡을 수 있습니다.' : last.result.win ? `${last.result.monster.name} 처치.` : `${last.result.monster.name}: ${last.result.reason}. 체력 ${last.result.hpLeft} 남음.`;
   return { state: seal(prev, s), events };
 }
 
@@ -434,8 +468,23 @@ export function liveFightBug(prev: GameState, world: DayWorld, pos: LatLng): { s
   s.storedHits -= r.steps.filter((x) => x.t === 'hit').length;
   settleBattle(s, world, r);
   s.today.liveFought = s.today.liveFought.filter((id) => id !== world.bug.id || r.win);
-  s.feed = r.win ? '좀벌레 처치.' : `좀벌레: ${r.reason}.`;
+  s.feed = r.win ? `${world.bug.name} 처치.` : `${world.bug.name}: ${r.reason}.`;
   return { state: seal(prev, s), result: r };
+}
+
+/** 걷는 중에 쉼터 누르기. 가까이(반경 안) 있어야 한다. */
+export function visitShelter(prev: GameState, pos: LatLng, id: string): GameState {
+  const sh = sheltersAround(pos, CONFIG.shelter.radiusM * 3).find((x) => x.id === id);
+  const C = CONFIG.shelter;
+  if (!sh) return { ...prev, feed: '더 가까이 가야 합니다.' };
+  if (prev.today.shelters.includes(id)) return { ...prev, feed: '오늘 이미 들른 곳입니다. 내일 다시 옵니다.' };
+  if (prev.today.shelters.length >= C.dailyCap) return { ...prev, feed: `오늘은 쉼터를 ${C.dailyCap}곳 들렀습니다.` };
+  if (metersBetween(pos, sh.pos) > C.radiusM) return { ...prev, feed: `더 가까이 가야 합니다(${C.radiusM}m 안).` };
+  const s = clone(prev);
+  const before = s.yarn[zoneOf(sh.pos)];
+  takeShelter(s, sh);
+  s.feed = `${SHELTER_NAME[sh.kind]}에 들러 실밥 ${C.lint}개${s.yarn[zoneOf(sh.pos)] > before ? `와 ${YARN[zoneOf(sh.pos)].name} 1개` : ''}를 받았습니다.`;
+  return seal(prev, s);
 }
 
 /** 지금 위치에서 탭할 수 있는 것들 */

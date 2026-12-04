@@ -11,7 +11,7 @@ import { AVATAR_FILES } from './modelFiles';
 import { loadableModel } from './modelUrl';
 
 /** 지금 모델에 없는 동작은 있는 것으로 대신한다. 동작이 추가되면 이 표는 저절로 안 쓰인다. */
-const FALLBACK: Partial<Record<Clip, Clip>> = { attack: 'run', hit: 'idle', win: 'idle', lose: 'idle', walk: 'idle', run: 'walk' };
+const FALLBACK: Partial<Record<Clip, Clip>> = { attack: 'run', hit: 'idle', win: 'idle', lose: 'idle', walk: 'idle', run: 'walk', sit: 'idle', sleep: 'idle' };
 
 type Built = { root: Group; mixer: AnimationMixer; actions: Map<string, AnimationAction> };
 

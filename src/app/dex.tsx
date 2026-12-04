@@ -1,23 +1,25 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ReactNode } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { PETS, PET_RARITY, PET_TYPES, RARITY, THEMES, YARN, YARN_KEYS, hasPet } from '../game';
-import type { ThemeId } from '../game';
+import { CONFIG, PETS, PET_RARITY, PET_TYPES, RARITY, THEMES, YARN, YARN_KEYS, hasPet } from '../game';
+import type { MonsterKind, ThemeId } from '../game';
 import { useStore } from '../state/store';
 import { Bar, Card, Frame, H, Icon, StatusHeader, Sub, YarnIcon, s } from '../ui/bits';
 import { KEYRING_ICON, MONSTER_PORTRAIT, PET_PORTRAIT } from '../ui/images';
 import { C } from '../ui/theme';
 
 const THEME_IDS = Object.keys(THEMES) as ThemeId[];
+const MONSTER_KINDS: MonsterKind[] = ['larva', 'slime', 'mushroom', 'trash', 'thief'];
 
 /** 도감: 지금까지 얻은 것. 못 얻은 것은 흐리게 보이고, 어디서 얻는지만 알려준다. */
 export default function DexScreen() {
   const g = useStore((st) => st.game);
   const pets = PET_TYPES.filter((t) => hasPet(g, t)).length;
-  const monsters = Number(g.dex.bug > 0) + Number(g.dex.hidden > 0);
+  const kinds = g.dex.kinds ?? [];
+  const monsters = MONSTER_KINDS.filter((k) => kinds.includes(k)).length;
   const rings = THEME_IDS.filter((id) => g.keyrings.includes(THEMES[id].keyring)).length;
   const got = pets + monsters + g.dex.yarn.length + rings;
-  const total = PET_TYPES.length + 2 + YARN_KEYS.length + THEME_IDS.length;
+  const total = PET_TYPES.length + MONSTER_KINDS.length + YARN_KEYS.length + THEME_IDS.length;
 
   return (
     <SafeAreaView style={st.screen} edges={['top']}>
@@ -46,9 +48,13 @@ export default function DexScreen() {
           })}
         </Section>
 
-        <Section title="몬스터" count={`${monsters}/2`}>
-          <Entry frame={<Frame source={MONSTER_PORTRAIT.bug} size={84} color={g.dex.bug ? C.ink : C.shade} locked={!g.dex.bug} />} name="좀벌레" sub={g.dex.bug ? `${g.dex.bug}마리 처치` : '매일 한 마리가 나타납니다'} />
-          <Entry frame={<Frame source={MONSTER_PORTRAIT.hidden} size={84} color={g.dex.hidden ? C.bad : C.shade} locked={!g.dex.hidden} />} name="실타래 도둑" sub={g.dex.hidden ? `${g.dex.hidden}마리 처치` : '히든. 3일만 머뭅니다'} />
+        <Section title="몬스터" count={`${monsters}/${MONSTER_KINDS.length}`}>
+          {MONSTER_KINDS.map((k) => {
+            const seen = kinds.includes(k);
+            const info = k === 'thief' ? { name: '실타래 도둑', where: '히든. 3일만 머뭅니다' } : { name: CONFIG.monsters[k].name, where: CONFIG.monsters[k].where };
+            const color = k === 'thief' ? C.bad : k === 'larva' ? C.ink : CONFIG.monsters[k].tint;
+            return <Entry key={k} frame={<Frame source={k === 'thief' ? MONSTER_PORTRAIT.hidden : MONSTER_PORTRAIT.bug} size={84} color={seen ? color : C.shade} locked={!seen} />} name={info.name} sub={seen ? '잡아 봤습니다' : info.where} />;
+          })}
         </Section>
 
         <Section title="실" count={`${g.dex.yarn.length}/${YARN_KEYS.length}`}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, endlessFinish, endlessGap, endlessLint, endlessSpeed, applyGate, miniFinish, miniRun, miniStage, miniStart, miniStartCount, miniWin, openDailyBox, questStars, SAMPLE_RUNS, addTile, hasTile, tilesVersion, allTiles, isWater, mapZoneAt, zoneOf, lintAround, liveFightBug, liveModeOf, liveTapYarn, liveTick, cheer, completeWalk, creditOf, exchangeWhite, genDay, importWorkout, initialState, knitPet, seeded, setPin, simulateBattle, startDay, teamScore, tierOf } from '..';
+import { CONFIG, sheltersAround, visitShelter, endlessFinish, endlessGap, endlessLint, endlessSpeed, applyGate, miniFinish, miniRun, miniStage, miniStart, miniStartCount, miniWin, openDailyBox, questStars, SAMPLE_RUNS, addTile, hasTile, tilesVersion, allTiles, isWater, mapZoneAt, zoneOf, lintAround, liveFightBug, liveModeOf, liveTapYarn, liveTick, cheer, completeWalk, creditOf, exchangeWhite, genDay, importWorkout, initialState, knitPet, seeded, setPin, simulateBattle, startDay, teamScore, tierOf } from '..';
 import type { MiniStage } from '..';
 import { lineLengthM } from '../geo';
 import type { Monster, Workout } from '../types';
@@ -333,5 +333,49 @@ describe('무한 달리기', () => {
     expect(b.mini.best).toBe(450);
     expect(total(b) - total(a)).toBe(endlessLint(100));
     expect(endlessLint(1e9)).toBe(CONFIG.endless.lintCap);
+  });
+});
+
+describe('쉼터', () => {
+  const here = { lat: 37.5444, lng: 127.0374 };
+  it('늘 같은 자리에 있고 물 위에는 없다', () => {
+    const a = sheltersAround(here, 1500);
+    expect(a.length).toBeGreaterThan(3);
+    expect(sheltersAround(here, 1500)).toEqual(a);
+    expect(a.filter((s) => isWater(s.pos))).toHaveLength(0);
+  });
+  it('가까이 가야 들르고, 같은 곳은 하루 한 번', () => {
+    const sh = sheltersAround(here, 1500)[0];
+    let s = initialState(5, seeded(1));
+    const far = visitShelter(s, { lat: sh.pos.lat + 0.01, lng: sh.pos.lng }, sh.id);
+    expect(far.today.shelters).toHaveLength(0);
+    s = visitShelter(s, sh.pos, sh.id);
+    expect(s.today.shelters).toEqual([sh.id]);
+    const total = (x: typeof s) => x.lint + x.yarn.white * CONFIG.lint.perWhite;
+    expect(total(s)).toBe(CONFIG.shelter.lint);
+    const again = visitShelter(s, sh.pos, sh.id);
+    expect(again.today.shelters).toHaveLength(1);
+    expect(total(again)).toBe(total(s));
+    s = startDay(s, 6, seeded(2));
+    expect(s.today.shelters).toHaveLength(0);
+  });
+  it('달리는 중에는 지나가면 저절로 들른다', () => {
+    const sh = sheltersAround(here, 1500)[0];
+    const s = initialState(5, seeded(1));
+    const { state, events } = liveTick(s, genDay(5), sh.pos, 9, 1);
+    expect(events.some((e) => e.t === 'shelter')).toBe(true);
+    expect(state.today.shelters).toContain(sh.id);
+  });
+});
+
+describe('장소별 몬스터', () => {
+  it('그날 몬스터의 종류는 나타난 곳의 색으로 정해진다', () => {
+    const want = { blue: 'slime', green: 'mushroom', orange: 'trash', pink: 'larva' } as Record<string, string>;
+    for (let d = 1; d < 40; d++) {
+      const bug = genDay(d).bug;
+      const z = zoneOf(bug.pos);
+      if (want[z]) expect(bug.kind).toBe(want[z]);
+      expect(bug.name).toBe(CONFIG.monsters[bug.kind as keyof typeof CONFIG.monsters].name);
+    }
   });
 });

@@ -29,6 +29,18 @@ export const CONFIG = {
    * 점프: jumpSec 동안 jumpM 까지 뜬다. clearM 보다 높이 있으면 좀벌레를 넘는다. 금 실뭉치는 goldWorth 개로 친다.
    */
   endless: { boostChance: 0.12, boostSec: 5, jumpSec: 0.62, jumpM: 1.7, clearM: 0.95, goldChance: 0.06, goldWorth: 5, trailChance: 0.55, speed: 9, speedUpPer10s: 1.2, maxSpeed: 22, yarnScore: 10, lintPer: 150, lintCap: 6, firstGapM: 18, gapM: 9, minGapM: 4.5 },
+  /**
+   * 쉼터: cellM 격자마다 chance 확률로 하나. radiusM 안에 들어가면 들를 수 있고, 같은 쉼터는 하루 한 번.
+   * 보상: 실밥 lint 개, yarnChance 로 그곳 색 실 1개. 하루 dailyCap 곳까지.
+   */
+  shelter: { cellM: 350, chance: 0.55, radiusM: 45, lint: 2, yarnChance: 0.3, dailyCap: 10 },
+  /** 장소별 몬스터. 그날 몬스터가 나타난 곳의 색(zoneOf)으로 종류가 정해진다. 3D 에서는 색을 입혀 구분한다. */
+  monsters: {
+    larva: { name: '좀벌레', where: '공원·호수', tint: '#FFFFFF' },
+    slime: { name: '물방울 슬라임', where: '한강', tint: '#8FC8F0' },
+    mushroom: { name: '버섯돌이', where: '남산·숲', tint: '#B5D99A' },
+    trash: { name: '쓰레기통 몬스터', where: '도심', tint: '#B7C3D6' },
+  },
   /** 실시간 탐험. 걷는 속도는 탭, 달리는 속도는 자동, 그보다 빠르면 멈춤 */
   live: { tapRadiusM: 50, revealRadiusM: 150, walkCap: 5, runMinKmh: 6, maxKmh: 20, storedHitsCap: 20 },
   /** 실밥: 탐험 중 발밑에 촘촘히 깔리는 작은 보상. 지나가면 저절로 붙고, 모이면 흰 실이 된다. */

@@ -4,6 +4,7 @@ export * from './rules';
 export * from './engine';
 export * from './crew';
 export * from './minigame';
+export * from './shelters';
 export { genDay, lintAround } from './spawn';
 export { CORRIDORS, HOME_DEFAULT, RIVER, SAMPLE_RUNS, SEOUL, corridorById, isWater, zoneOf } from './world';
 export { addTile, allTiles, distToTilePathsM, hasTile, keysNear, latLngOf, mapZoneAt, metersOf, tileAt, tilesNear, tilesVersion } from './mapData';

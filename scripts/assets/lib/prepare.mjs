@@ -15,8 +15,11 @@ const CLIP_RULES = [
   [/hit|react|flinch|impact/i, 'hit'],
   [/victory|win|cheer|celebrat|jump/i, 'win'],
   [/defeat|lose|sad|death|die/i, 'lose'],
+  [/sit/i, 'sit'],
+  [/sleep|lying|laying/i, 'sleep'],
 ];
-export const SPEC_CLIPS = ['idle', 'walk', 'run', 'attack', 'hit', 'win', 'lose'];
+/** sit·sleep: 내 방에서 쉬는 자세 */
+export const SPEC_CLIPS = ['idle', 'walk', 'run', 'attack', 'hit', 'win', 'lose', 'sit', 'sleep'];
 
 /** 장비 소켓: [이름, 붙일 뼈, 뼈 기준 위치(미터, 키 1.8m 기준)] */
 const SOCKETS = [

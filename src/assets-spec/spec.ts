@@ -10,7 +10,8 @@ export const ASSET_SPEC = {
   /** 장비가 붙는 자리. 모델 파일 안에 같은 이름의 빈 노드로 들어 있어야 한다. */
   sockets: ['socket_head', 'socket_back', 'socket_hip_R', 'socket_foot_L', 'socket_foot_R'] as const,
   /** 애니메이션 클립 이름. 아바타·펫·몬스터 공통. */
-  clips: ['idle', 'walk', 'run', 'attack', 'hit', 'win', 'lose'] as const,
+  /** sit·sleep: 내 방에서 쉬는 자세. 없는 모델은 idle 로 대신한다. */
+  clips: ['idle', 'walk', 'run', 'attack', 'hit', 'win', 'lose', 'sit', 'sleep'] as const,
   icon: { size: 256, safeArea: 208, format: 'png' },
   card: { width: 1080, height: 1920 },
   file: { format: 'glb', naming: '<종류>_<이름>_v<번호>.glb' },

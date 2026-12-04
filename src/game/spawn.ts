@@ -1,7 +1,10 @@
 import { CONFIG } from './config';
 import { lineLengthM, metersBetween, moveMeters, pointAtM, toXY } from './geo';
 import { seeded } from './rng';
-import type { DayWorld, LatLng, Rand, YarnSpawn } from './types';
+import type { DayWorld, LatLng, MonsterKind, Rand, YarnColor, YarnSpawn } from './types';
+
+/** 그날 몬스터가 나타난 곳의 색 → 몬스터 종류 */
+const MONSTER_BY_ZONE: Record<YarnColor, Exclude<MonsterKind, 'thief'>> = { blue: 'slime', green: 'mushroom', orange: 'trash', pink: 'larva', gold: 'larva', silver: 'slime', white: 'larva' };
 import { allTiles, latLngOf, tileAt } from './mapData';
 import { CORRIDORS, SEOUL, isWater, zoneOf } from './world';
 
@@ -59,7 +62,9 @@ export function genDay(day: number): DayWorld {
   if (rain) for (let i = 0; i < s.silverCount; i++) add(jitter(onRandomCorridor(r)), 'silver');
 
   const hp = CONFIG.battle.bugHp;
-  return { day, rain, yarns, bug: { id: `bug-${day}`, name: '좀벌레', pos: onRandomCorridor(r), hp, maxHp: hp, hidden: false, daysLeft: 1 } };
+  const pos = onRandomCorridor(r);
+  const kind = MONSTER_BY_ZONE[zoneOf(pos)];
+  return { day, rain, yarns, bug: { id: `bug-${day}`, kind, name: CONFIG.monsters[kind].name, pos, hp, maxHp: hp, hidden: false, daysLeft: 1 } };
 }
 
 /**

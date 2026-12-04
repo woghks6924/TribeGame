@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { Vibration } from 'react-native';
-import { CONFIG, genDay, tilesVersion, importWorkout, initialState, liveFightBug, liveModeOf, liveTapYarn, liveTick, startDay } from '../game';
+import { CONFIG, genDay, tilesVersion, importWorkout, initialState, liveFightBug, liveModeOf, liveTapYarn, liveTick, startDay, visitShelter } from '../game';
 import type { BattleResult, DayWorld, GameState, LatLng, RunReport, Workout } from '../game';
 import { metersBetween, toXY } from '../game/geo';
 import type { Fix, LocationSource, Stop } from '../services/liveLocation';
@@ -29,6 +29,7 @@ type Store = {
   liveStop: (note?: string) => void;
   liveTap: (yarnId: string) => void;
   liveFight: () => BattleResult | null;
+  liveShelter: (id: string) => void;
   game: GameState;
   /** 고른 아바타 모양. 능력과는 상관없어서 게임 상태 밖에 둔다. */
   skin: AvatarSkin;
@@ -121,6 +122,11 @@ export const useStore = create<Store>()(
         const why = !y ? '' : y.color === 'gold' || y.color === 'silver' ? '금실과 은실은 달려야 주울 수 있습니다.' : game.today.walkPicks >= CONFIG.live.walkCap ? '오늘 산책 줍기를 다 썼습니다. 달리면 제한 없이 줍습니다.' : `더 가까이 가야 합니다(${CONFIG.live.tapRadiusM}m 안).`;
         if (why) set({ game: { ...game, feed: why } });
       },
+      liveShelter: (id) => {
+        const { live, game } = get();
+        if (!live.on || !live.me) return set({ game: { ...game, feed: '탐험을 시작해야 쉼터에 들를 수 있습니다.' } });
+        set({ game: visitShelter(game, live.me, id) });
+      },
       liveFight: () => {
         const { live, game } = get();
         if (!live.on || !live.me) return null;
@@ -132,11 +138,17 @@ export const useStore = create<Store>()(
     {
       name: 'tribe-race-v0',
       // 저장 모양이 바뀌면 숫자를 올린다. 그레이박스 단계에서는 옛 저장을 버리고 새로 시작한다.
-      version: 5,
-      // 4 → 5: 미니게임 칸만 더한다(진행은 그대로). 그보다 옛 저장은 버리고 새로 시작한다.
+      version: 6,
+      // 4·5 → 6: 새 칸만 더한다(진행은 그대로). 그보다 옛 저장은 버리고 새로 시작한다.
       migrate: (old, from) => {
         const o = old as { game?: GameState; devOffset?: number; skin?: AvatarSkin } | undefined;
-        if (from === 4 && o?.game) return { ...o, game: { ...o.game, energy: CONFIG.mini.startEnergy, mini: { stage: 1 } } };
+        if ((from === 4 || from === 5) && o?.game) {
+          const g = o.game;
+          return {
+            ...o,
+            game: { ...g, energy: g.energy ?? CONFIG.mini.startEnergy, mini: g.mini ?? { stage: 1 }, today: { ...g.today, shelters: g.today.shelters ?? [] }, dex: { ...g.dex, kinds: g.dex.kinds ?? [] } },
+          };
+        }
         return { game: initialState(realDay(), Math.random), devOffset: 0 };
       },
       storage: createJSONStorage(() => AsyncStorage),

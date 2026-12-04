@@ -5,7 +5,8 @@ import type { Group } from 'three';
 import { ASSET_SPEC } from '../assets-spec/spec';
 import type { AvatarSkin, Clip } from '../assets-spec/spec';
 import { AvatarModel } from './AvatarModel';
-import type { PetType } from '../game';
+import { CONFIG } from '../game';
+import type { MonsterKind, PetType } from '../game';
 import { useStore } from '../state/store';
 import { MONSTER_FILES, PET_FILES } from './modelFiles';
 import { StaticModel } from './StaticModel';
@@ -189,7 +190,9 @@ export function BoxPet({ type }: { type: PetType }) {
 }
 
 /** 좀벌레(애벌레)와 숨은 실도둑. 숨쉬듯 부푼다. */
-export function MonsterModel({ hidden, groupRef }: { hidden: boolean; groupRef?: RefObject<Group | null> }) {
+export function MonsterModel({ hidden, kind, groupRef }: { hidden: boolean; kind?: MonsterKind; groupRef?: RefObject<Group | null> }) {
+  // 장소별 몬스터는 아직 모델이 하나라 색을 입혀 구분한다
+  const tint = !hidden && kind && kind !== 'thief' && kind !== 'larva' ? CONFIG.monsters[kind].tint : undefined;
   const breathe = useRef<Group>(null);
   useFrame(({ clock }) => {
     if (breathe.current) breathe.current.scale.set(1, 1 + Math.sin(clock.elapsedTime * 1.8) * 0.04, 1);
@@ -200,6 +203,7 @@ export function MonsterModel({ hidden, groupRef }: { hidden: boolean; groupRef?:
         <StaticModel
           file={hidden ? MONSTER_FILES.hidden : MONSTER_FILES.bug}
           height={hidden ? ASSET_SPEC.monster.hiddenHeight : ASSET_SPEC.monster.height}
+          color={tint}
           fallback={<BoxMonster hidden={hidden} />}
         />
       </group>

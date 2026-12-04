@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { Modal, Text, View } from 'react-native';
 import type { Group } from 'three';
-import type { BattleResult, Pet } from '../game';
+import type { BattleResult, MonsterKind, Pet } from '../game';
 import { Avatar, Lights, MonsterModel, PetModel, Shadow } from '../three/Models';
 import { Stage } from './Stage';
 import { UI } from './images';
@@ -12,7 +12,7 @@ import { C } from './theme';
 
 type Pulse = { lunge: number; shake: number; back: number };
 
-function Scene({ pulse, pet, hidden, beaten }: { pulse: RefObject<Pulse>; pet: Pet | null; hidden: boolean; beaten: boolean }) {
+function Scene({ pulse, pet, hidden, kind, beaten }: { pulse: RefObject<Pulse>; pet: Pet | null; hidden: boolean; kind?: MonsterKind; beaten: boolean }) {
   const av = useRef<Group>(null);
   const mo = useRef<Group>(null);
   useFrame(() => {
@@ -40,7 +40,7 @@ function Scene({ pulse, pet, hidden, beaten }: { pulse: RefObject<Pulse>; pet: P
       ) : null}
       {beaten ? null : (
         <group position={[1.3, 0, 0]} rotation={[0, -1.1, 0]}>
-          <MonsterModel hidden={hidden} groupRef={mo} />
+          <MonsterModel hidden={hidden} kind={kind} groupRef={mo} />
         </group>
       )}
     </>
@@ -95,7 +95,7 @@ export function BattleModal({ battle, pet, workoutLabel, onDone }: { battle: Bat
             {battle.monster.name}
           </Text>
           <Stage image={UI.arena} height={220} eye={[0, 2.0, 6.6]} look={0.85}>
-            <Scene pulse={pulse} pet={pet} hidden={battle.monster.hidden} beaten={finished && battle.win} />
+            <Scene pulse={pulse} pet={pet} hidden={battle.monster.hidden} kind={battle.monster.kind} beaten={finished && battle.win} />
           </Stage>
           <View style={s.row}>
             <Text style={{ fontSize: 13, color: C.ink }}>{battle.monster.name}</Text>

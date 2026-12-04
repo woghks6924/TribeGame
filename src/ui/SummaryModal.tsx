@@ -40,6 +40,7 @@ export function SummaryModal({ report, onClose }: { report: RunReport | null; on
               <KV key={b.monster.id} k={(b.monster.hidden ? '히든 ' : '') + b.monster.name} v={b.win ? '승리' : `도망. 체력 ${b.hpLeft} 남음`} />
             ))}
             {report.support ? <KV k="히든 원격 지원" v={`${report.support.dmg}타${report.support.killed ? '. 처치해서 금실 1' : ''}`} /> : null}
+            {report.shelters ? <KV k="들른 쉼터" v={`${report.shelters}곳`} /> : null}
             <KV k="경험치" v={`+${report.xp}${report.levelUps ? ` (레벨 ${report.level})` : ''}`} />
             <KV k="연속" v={`${report.streak}일`} />
             {report.questGold ? <KV k="크루 퀘스트" v="달성. 금실 1" /> : null}

@@ -33,6 +33,7 @@ export default function MapScreen() {
   const liveStop = useStore((st) => st.liveStop);
   const liveTap = useStore((st) => st.liveTap);
   const liveFight = useStore((st) => st.liveFight);
+  const liveShelter = useStore((st) => st.liveShelter);
   const [liveBattle, setLiveBattle] = useState<BattleResult | null>(null);
   const [view, setView] = useState<'3d' | 'map'>('3d');
   const [joy, setJoy] = useState(false);
@@ -101,7 +102,7 @@ export default function MapScreen() {
     <SafeAreaView style={st.screen} edges={['top']}>
       <View style={st.stage}>
         {view === '3d' ? (
-          <World3D game={g} world={world} me={live.me ?? home} heading={live.heading} mode={live.on && live.speedKmh >= 0.5 ? mode : 'idle'} onTapYarn={liveTap} onTapBug={() => setLiveBattle(liveFight())} />
+          <World3D game={g} world={world} me={live.me ?? home} heading={live.heading} mode={live.on && live.speedKmh >= 0.5 ? mode : 'idle'} onTapYarn={liveTap} onTapBug={() => setLiveBattle(liveFight())} onTapShelter={liveShelter} />
         ) : (
           <GameMap game={g} world={world} me={live.me} />
         )}
@@ -202,7 +203,7 @@ export default function MapScreen() {
                     .map((yn) => (
                       <Chip key={yn.id} label={`${YARN[yn.color].name} 줍기`} on={false} onPress={() => liveTap(yn.id)} />
                     ))}
-                  {near.bug ? <Chip label={`좀벌레와 싸우기 (쌓아둔 타수 ${g.storedHits})`} on={g.storedHits > 0} onPress={() => setLiveBattle(liveFight())} /> : null}
+                  {near.bug ? <Chip label={`${world.bug.name}와 싸우기 (쌓아둔 타수 ${g.storedHits})`} on={g.storedHits > 0} onPress={() => setLiveBattle(liveFight())} /> : null}
                   {near.yarns.length === 0 && !near.bug ? <Text style={s.sub}>근처에 아무것도 없습니다.</Text> : null}
                 </View>
               ) : null}

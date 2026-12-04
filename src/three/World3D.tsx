@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import type { Group } from 'three';
-import { CONFIG, CORRIDORS, RIVER, YARN, activePet, hasPet, lintAround, pickupRadiusM, tilesNear } from '../game';
+import { CONFIG, CORRIDORS, RIVER, YARN, activePet, hasPet, lintAround, pickupRadiusM, sheltersAround, tilesNear } from '../game';
 import type { MapTile, ShapeKind } from '../game';
 import type { DayWorld, GameState, LatLng, LiveMode } from '../game';
 import { metersBetween } from '../game/geo';
@@ -72,16 +72,22 @@ type Props = {
   mode: LiveMode | 'idle';
   onTapYarn: (id: string) => void;
   onTapBug: () => void;
+  onTapShelter: (id: string) => void;
 };
 
-function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug }: Props) {
+function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug, onTapShelter }: Props) {
   const bob = useRef<Group>(null);
   const player = useRef<Group>(null);
   const ring = useRef<Group>(null);
+  const beacons = useRef<Group[]>([]);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     if (bob.current) bob.current.position.y = 0.15 + Math.sin(t * 2.4) * 0.15;
     if (ring.current) ring.current.scale.setScalar(1 + Math.sin(t * 3) * 0.03);
+    for (const b of beacons.current) {
+      b.rotation.y = t * 2;
+      b.position.y = 2.5 + Math.sin(t * 2.4) * 0.2;
+    }
   });
 
   const river = useMemo(() => ribbon(RIVER, 600, 0.02), []);
@@ -89,6 +95,9 @@ function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug }: Props
   const cell = cellKey(me);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 칸이 바뀔 때만 다시 만든다
   const props = useMemo(() => propsAround(me, VIEW_M), [cell]);
+  // 쉼터는 칸이 바뀔 때만 다시 찾는다
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const shelters = useMemo(() => sheltersAround(me, VIEW_M), [cell]);
   const { buildings, shops, trees } = useMemo(() => {
     const b: Placement[] = [];
     const sh: Placement[] = [];
@@ -109,6 +118,7 @@ function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug }: Props
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 보이는 타일 목록이 바뀔 때만
   const tiles = useMemo(() => tilesNear(me, VIEW_M + 250), [tileKeys]);
   const real = tiles.length > 0;
+  beacons.current = [];
   const pet = activePet(g);
   const near = (p: LatLng) => metersBetween(me, p) <= VIEW_M;
   const exact = g.hidden ? hasPet(g, 'dragon') || !!g.hidden.revealed : false;
@@ -204,9 +214,45 @@ function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug }: Props
             })}
         </group>
 
+        {shelters.map((sh) => {
+          const [x, z] = toWorld(sh.pos);
+          const done = g.today.shelters.includes(sh.id);
+          return (
+            <group key={sh.id} position={[x, 0, z]} onClick={() => onTapShelter(sh.id)}>
+              <StaticModel
+                file={PROP_FILES.shop}
+                height={1.7}
+                fallback={
+                  <mesh position={[0, 0.6, 0]}>
+                    <boxGeometry args={[1.2, 1.2, 1.2]} />
+                    <meshLambertMaterial color="#E9DCC0" />
+                  </mesh>
+                }
+              />
+              {done ? null : (
+                <group ref={(gr) => void (gr && !beacons.current.includes(gr) && beacons.current.push(gr))} position={[0, 2.5, 0]}>
+                  <mesh>
+                    <octahedronGeometry args={[0.38, 0]} />
+                    <meshLambertMaterial color="#F2B632" emissive="#8A5A00" flatShading />
+                  </mesh>
+                </group>
+              )}
+              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
+                <ringGeometry args={[CONFIG.shelter.radiusM / M_PER_UNIT - 0.1, CONFIG.shelter.radiusM / M_PER_UNIT, 40]} />
+                <meshBasicMaterial color={done ? '#AEB5BC' : '#F2B632'} transparent opacity={0.5} />
+              </mesh>
+              {/* 누르기 쉽게 큰 판정 */}
+              <mesh position={[0, 1, 0]}>
+                <sphereGeometry args={[2, 8, 6]} />
+                <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+              </mesh>
+            </group>
+          );
+        })}
+
         {!g.today.bugDone && near(world.bug.pos) ? (
           <group position={[toWorld(world.bug.pos)[0], 0, toWorld(world.bug.pos)[1]]} scale={1.4} onClick={onTapBug}>
-            <MonsterModel hidden={false} />
+            <MonsterModel hidden={false} kind={world.bug.kind} />
           </group>
         ) : null}
         {g.hidden && exact && near(g.hidden.pos) ? (

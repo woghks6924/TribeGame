@@ -10,6 +10,7 @@
 //   node --env-file=.env.local scripts/assets/meshy.mjs --only=pet        종류 하나만 (character, pet, monster, prop)
 //   node --env-file=.env.local scripts/assets/meshy.mjs --only=shiba      id 하나만 (같은 id 가 여러 종류에 있으면 모두)
 //   --redo=shiba  그 id 를 처음부터 다시 (기록을 지우고 새로 만든다. 크레딧 다시 씀)
+//   --add-clips   이미 만든 캐릭터에 새로 생긴 동작(sit·sleep 등)만 더한다. 3D·리깅은 다시 하지 않는다(동작당 3크레딧)
 //
 // 무엇을 만드나: assets/raw-manifest.json 의 kind 가 character, pet, monster, prop 인 것.
 //   character: 이미지→3D(A 포즈, 1만 면) → 리깅(Mixamo 뼈, 1.8m) → 동작 7개 한 파일 → avatar_<id>_v1.glb
@@ -57,6 +58,8 @@ const ACTION_SEARCH = {
   hit: [/^hit reaction$/, /^hit$/, /hit reaction/, /taking .*punch/, /hit/],
   win: [/victory/, /cheer/, /celebrat/, /fist pump/],
   lose: [/defeat/, /disappoint/, /^sad/, /sad/, /upset/, /lose/, /shrug/],
+  sit: [/^sitting idle$/, /^sitting$/, /^sit$/, /sitting idle/, /sit.*idle/, /sitting/],
+  sleep: [/^sleeping$/, /^sleep$/, /sleeping idle/, /sleep/, /lying/, /laying/],
 };
 /** 귀여운 러너에 안 맞는 동작(무기, 부상, 여성/남성 전용 등)은 뺀다. */
 const ACTION_EXCLUDE = /bow|arrow|rifle|gun|pistol|sword|spear|shield|axe|reload|zombie|injur|drunk|crouch|backward|strafe|woman|female|\bmale\b|sneak|swim|ladder|carry|turn\b|left|right/i;
@@ -130,8 +133,15 @@ async function findActions() {
   const list = Array.isArray(lib) ? lib : (lib.result ?? lib.items ?? lib.data ?? []);
   const biped = list.filter((a) => (!a.rig_type || /biped|human/i.test(a.rig_type)) && a.name && !ACTION_EXCLUDE.test(a.name));
   writeFileSync(LIBRARY_FILE, JSON.stringify(list.map((a) => ({ action_id: a.action_id, name: a.name, category: a.category, rig_type: a.rig_type })), null, 0).replace(/},{/g, '},\n{'));
+  // 이미 고른 동작(손으로 고친 것 포함)은 그대로 두고, 없는 것만 새로 고른다.
+  const old = existsSync(ACTIONS_FILE) ? JSON.parse(readFileSync(ACTIONS_FILE, 'utf8')) : {};
   const picked = {};
   for (const clip of SPEC_CLIPS) {
+    if (old[clip]?.action_id != null) {
+      picked[clip] = old[clip];
+      log(`${clip.padEnd(6)} ${old[clip].action_id} ${old[clip].name ?? ''} (그대로)`);
+      continue;
+    }
     const scored = [];
     for (const a of biped) {
       const rank = ACTION_SEARCH[clip].findIndex((re) => re.test(a.name.toLowerCase()));
@@ -153,7 +163,13 @@ async function build(item) {
   const s = (state[k] ??= {});
   const out = `assets/models/${cfg.out(item.id)}.glb`;
   const tag = `[${item.kind} ${item.id}]`;
-  if (s.done && existsSync(out)) return log(`${tag} 이미 끝남 → ${out}`);
+  if (s.done && existsSync(out) && !needsClips(item)) return log(`${tag} 이미 끝남 → ${out}`);
+  if (s.done && needsClips(item)) {
+    log(`${tag} 동작을 더합니다: ${wantedClips().filter((c) => !s.animClips?.includes(c)).join(', ')}`);
+    delete s.anim;
+    delete s.done;
+    save();
+  }
 
   // 1. 이미지 → 3D
   if (!s.i23) {
@@ -186,8 +202,8 @@ async function build(item) {
     const rig = await wait(`/rigging/${s.rig}`, `${tag} 리깅`);
     glbUrl = rig.result?.rigged_character_glb_url;
 
-    const actions = existsSync(ACTIONS_FILE) ? JSON.parse(readFileSync(ACTIONS_FILE, 'utf8')) : {};
-    const wanted = SPEC_CLIPS.filter((c) => actions[c]?.action_id != null);
+    const actions = readActions();
+    const wanted = wantedClips();
     if (wanted.length) {
       if (!s.anim) {
         log(`${tag} 동작 ${wanted.length}개 요청 (${wanted.join(', ')})`);
@@ -217,6 +233,19 @@ async function build(item) {
   log(`${tag} 완료 → ${out} ${(r.bytes / 1024).toFixed(0)}KB, 삼각형 ${r.tris}${r.joints ? `, 뼈 ${r.joints}, 동작 ${r.clips.join('/')}` : ''}`);
 }
 
+const readActions = () => (existsSync(ACTIONS_FILE) ? JSON.parse(readFileSync(ACTIONS_FILE, 'utf8')) : {});
+/** 동작 ID 가 정해진 규격 동작들 */
+const wantedClips = () => {
+  const a = readActions();
+  return SPEC_CLIPS.filter((c) => a[c]?.action_id != null);
+};
+/** --add-clips 일 때: 이미 만든 캐릭터에 빠진 동작이 있는가 */
+function needsClips(item) {
+  if (!flag('add-clips') || item.kind !== 'character') return false;
+  const s = state[keyOf(item)];
+  return !!s?.rig && wantedClips().some((c) => !s.animClips?.includes(c));
+}
+
 /* ---------- 실행 ---------- */
 const manifest = JSON.parse(readFileSync('assets/raw-manifest.json', 'utf8'));
 const only = arg('only');
@@ -226,13 +255,13 @@ if (only) items = items.filter((i) => i.kind === only || i.id === only);
 if (redo) for (const i of items.filter((i) => i.id === redo)) delete state[keyOf(i)];
 
 const missing = items.filter((i) => !existsSync(`${RAW}/${i.file}`));
-const todo = items.filter((i) => !(state[keyOf(i)]?.done && existsSync(`assets/models/${KINDS[i.kind].out(i.id)}.glb`)));
+const todo = items.filter((i) => needsClips(i) || !(state[keyOf(i)]?.done && existsSync(`assets/models/${KINDS[i.kind].out(i.id)}.glb`)));
 const fresh = todo.filter((i) => !state[keyOf(i)]?.i23);
-const estimate = fresh.reduce((s, i) => s + KINDS[i.kind].credits, 0);
+const estimate = fresh.reduce((s, i) => s + KINDS[i.kind].credits, 0) + todo.filter(needsClips).length * 3 * wantedClips().length;
 
 if (flag('plan') || !KEY) {
   log(`만들 것 ${todo.length}개 (이미 끝난 것 ${items.length - todo.length}개). 새로 쓸 크레딧 약 ${estimate}.`);
-  for (const i of todo) log(`  ${i.kind.padEnd(9)} ${i.id.padEnd(10)} → assets/models/${KINDS[i.kind].out(i.id)}.glb${state[keyOf(i)]?.i23 ? '  (이어하기)' : ''}`);
+  for (const i of todo) log(`  ${i.kind.padEnd(9)} ${i.id.padEnd(10)} → assets/models/${KINDS[i.kind].out(i.id)}.glb${needsClips(i) ? '  (동작 추가)' : state[keyOf(i)]?.i23 ? '  (이어하기)' : ''}`);
   if (missing.length) log(`원본 이미지가 없는 것: ${missing.map((i) => i.file).join(', ')}`);
   if (!existsSync(ACTIONS_FILE) && todo.some((i) => i.kind === 'character')) log('캐릭터 동작 ID 가 아직 없습니다. 먼저 --find-actions 를 실행하세요.');
   if (!KEY) log('\nMESHY_API_KEY 가 없습니다. .env.local 에 넣고 --env-file=.env.local 로 실행하세요.');
