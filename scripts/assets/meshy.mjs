@@ -27,7 +27,10 @@ import { SPEC_CLIPS, prepareModel } from './lib/prepare.mjs';
 
 // MESHY_API_BASE 는 시험용 가짜 서버 주소를 넣을 때만 쓴다.
 const API = process.env.MESHY_API_BASE ?? 'https://api.meshy.ai/openapi/v1';
-const KEY = process.env.MESHY_API_KEY;
+// 메모장에서 붙일 때 섞이기 쉬운 따옴표·공백·보이지 않는 문자를 걷어낸다.
+const KEY = process.env.MESHY_API_KEY?.replace(/[\s"'\u200b\ufeff]/g, '') || undefined;
+/** 키 자체는 보여주지 않고 모양만 알려준다. */
+const keyShape = () => (KEY ? `키 모양: ${KEY.slice(0, 4)}… ${KEY.length}자${KEY.startsWith('msy_') ? '' : ' (msy_ 로 시작해야 합니다)'}` : '키를 못 읽었습니다');
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1];
 const flag = (k) => process.argv.includes(`--${k}`);
 const RAW = 'assets/raw';
@@ -72,7 +75,7 @@ async function api(method, path, body) {
     const text = await res.text();
     if (!res.ok) {
       const hint = { 401: 'API 키가 없거나 틀렸습니다', 402: '크레딧이 모자랍니다', 403: '유료 플랜이 필요합니다', 422: '이 이미지·모델로는 할 수 없습니다' }[res.status] ?? '';
-      throw new Error(`${method} ${path} → ${res.status} ${hint} ${text.slice(0, 300)}`);
+      throw new Error(`${method} ${path} → ${res.status} ${hint} ${text.slice(0, 300)}${res.status === 401 ? `\n  ${keyShape()}` : ''}`);
     }
     return text ? JSON.parse(text) : {};
   }
