@@ -6,7 +6,7 @@ import type { DayWorld, GameState, LatLng, LiveMode } from '../game';
 import { metersBetween } from '../game/geo';
 import { Avatar, MonsterModel, PetModel } from './Models';
 import { Canvas, useFrame } from './fiber';
-import { PROP_FILES } from './modelFiles';
+import { PROP_FILES, SHELTER_FILES } from './modelFiles';
 import { InstancedModels, StaticModel } from './StaticModel';
 import type { Placement } from './StaticModel';
 import { M_PER_UNIT, cellKey, propsAround, ribbon, tileGeometry, toWorld } from './worldGeometry';
@@ -98,7 +98,7 @@ function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug, onTapSh
   // 쉼터는 칸이 바뀔 때만 다시 찾는다
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const shelters = useMemo(() => sheltersAround(me, VIEW_M), [cell]);
-  const { buildings, shops, trees } = useMemo(() => {
+  const { buildings, shops, trees, round, pine } = useMemo(() => {
     const b: Placement[] = [];
     const sh: Placement[] = [];
     for (const p of props) {
@@ -108,7 +108,15 @@ function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug, onTapSh
       if (r < SHOP_RATE) sh.push({ key: p.key, x: p.x, z: p.z, h: 2.4, rot });
       else b.push({ key: p.key, x: p.x, z: p.z, h: p.h + 1.2, rot });
     }
-    return { buildings: b, shops: sh, trees: props.filter((p) => p.kind === 'tree') };
+    // 나무는 둥근 나무와 소나무를 섞는다(공원 쪽은 둥근 나무가 많게)
+    const round: Placement[] = [];
+    const pine: Placement[] = [];
+    for (const p of props) {
+      if (p.kind !== 'tree') continue;
+      const r = hash01(`t${p.key}`);
+      (r < 0.62 ? round : pine).push({ key: p.key, x: p.x, z: p.z, h: p.h * 1.15, rot: r * Math.PI * 2 });
+    }
+    return { buildings: b, shops: sh, trees: props.filter((p) => p.kind === 'tree'), round, pine };
   }, [props]);
 
   const lint = g.today.lint < CONFIG.lint.dailyCap ? lintAround(g.day, me, LINT_VIEW_M).filter((f) => !g.today.collected.includes(f.id)) : [];
@@ -168,12 +176,17 @@ function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug, onTapSh
           ))}
         />
         <InstancedModels file={PROP_FILES.shop} items={shops} fallback={null} />
-        {trees.map((p) => (
-          <mesh key={p.key} position={[p.x, p.h / 2, p.z]}>
-            <coneGeometry args={[p.w, p.h, 7]} />
-            <meshLambertMaterial color="#9DB29E" flatShading />
-          </mesh>
-        ))}
+        <InstancedModels
+          file={PROP_FILES.treeRound}
+          items={round}
+          fallback={trees.map((p) => (
+            <mesh key={p.key} position={[p.x, p.h / 2, p.z]}>
+              <coneGeometry args={[p.w, p.h, 7]} />
+              <meshLambertMaterial color="#9DB29E" flatShading />
+            </mesh>
+          ))}
+        />
+        <InstancedModels file={PROP_FILES.treePine} items={pine} fallback={null} />
 
         {lint.map((f) => {
           const [x, z] = toWorld(f.pos);
@@ -220,8 +233,8 @@ function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug, onTapSh
           return (
             <group key={sh.id} position={[x, 0, z]} onClick={() => onTapShelter(sh.id)}>
               <StaticModel
-                file={PROP_FILES.shop}
-                height={1.7}
+                file={SHELTER_FILES[sh.kind]}
+                height={sh.kind === 'store' ? 2 : sh.kind === 'bench' ? 0.9 : 1.5}
                 fallback={
                   <mesh position={[0, 0.6, 0]}>
                     <boxGeometry args={[1.2, 1.2, 1.2]} />

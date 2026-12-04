@@ -3,7 +3,7 @@
  * 새 모델은 scripts/assets/meshy.mjs (또는 prepare-avatar.mjs) 로 만들어 assets/models 에 넣고 여기에 한 줄 더한다.
  */
 import type { AvatarSkin } from '../assets-spec/spec';
-import type { PetType } from '../game';
+import type { PetType, ShelterKind } from '../game';
 import avatarBase from '../../assets/models/avatar_base_v1.glb';
 import avatarCat from '../../assets/models/avatar_cat_v1.glb';
 import avatarLion from '../../assets/models/avatar_lion_v1.glb';
@@ -22,6 +22,13 @@ import petTiger from '../../assets/models/pet_tiger_v1.glb';
 import propBuilding from '../../assets/models/prop_building_v1.glb';
 import propShop from '../../assets/models/prop_shop_v1.glb';
 import propYarn from '../../assets/models/prop_yarn_v1.glb';
+import propBench from '../../assets/models/prop_bench_v1.glb';
+import propBridge from '../../assets/models/prop_bridge_v1.glb';
+import propBusStop from '../../assets/models/prop_bus_stop_v1.glb';
+import propFountain from '../../assets/models/prop_fountain_v1.glb';
+import propStore from '../../assets/models/prop_store_v1.glb';
+import propTreePine from '../../assets/models/prop_tree_pine_v1.glb';
+import propTreeRound from '../../assets/models/prop_tree_round_v1.glb';
 
 export type ModelFile = number | string;
 
@@ -46,4 +53,7 @@ export const PET_FILES: Record<PetType, ModelFile> = {
   haechi: petHaechi,
 };
 export const MONSTER_FILES = { bug: monsterLarva, hidden: monsterThief } as const;
-export const PROP_FILES = { yarn: propYarn, shop: propShop, building: propBuilding } as const;
+export const PROP_FILES = { yarn: propYarn, shop: propShop, building: propBuilding, bridge: propBridge, treeRound: propTreeRound, treePine: propTreePine } as const;
+
+/** 쉼터 종류별 모델 (src/game/shelters.ts 의 ShelterKind) */
+export const SHELTER_FILES: Record<ShelterKind, ModelFile> = { bus_stop: propBusStop, store: propStore, bench: propBench, fountain: propFountain };

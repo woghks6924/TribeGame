@@ -101,14 +101,13 @@ function Scene({ game, advance, pet }: { game: RefObject<RunState | null>; advan
                   <meshBasicMaterial color="#BFE2F5" toneMapped={false} />
                 </mesh>
               ))}
-              <mesh position={[-LANE * 1.5 - 1.2, 0.35, -2]}>
-                <coneGeometry args={[0.9, 1.6, 6]} />
-                <meshLambertMaterial color="#FFFFFF" emissive="#8FA9BC" flatShading />
-              </mesh>
-              <mesh position={[LANE * 1.5 + 1.4, 0.3, -5]}>
-                <coneGeometry args={[0.7, 1.2, 6]} />
-                <meshLambertMaterial color="#FFFFFF" emissive="#8FA9BC" flatShading />
-              </mesh>
+              {/* 길가 나무(눈 덮인 소나무 느낌으로 옅게 물들임) */}
+              <group position={[-LANE * 1.5 - 1.3, 0, -2]}>
+                <StaticModel file={PROP_FILES.treePine} height={2.2} color="#DDEFF7" fallback={<Snow r={0.9} h={1.6} />} />
+              </group>
+              <group position={[LANE * 1.5 + 1.5, 0, -5]}>
+                <StaticModel file={i % 2 ? PROP_FILES.treeRound : PROP_FILES.treePine} height={1.8} color="#DDEFF7" fallback={<Snow r={0.7} h={1.2} />} />
+              </group>
             </group>
           );
         })}
@@ -182,6 +181,15 @@ function Scene({ game, advance, pet }: { game: RefObject<RunState | null>; advan
         <Shadow />
       </group>
     </>
+  );
+}
+
+function Snow({ r, h }: { r: number; h: number }) {
+  return (
+    <mesh position={[0, h / 2 - 0.3, 0]}>
+      <coneGeometry args={[r, h, 6]} />
+      <meshLambertMaterial color="#FFFFFF" emissive="#8FA9BC" flatShading />
+    </mesh>
   );
 }
 
