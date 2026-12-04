@@ -7,6 +7,7 @@ import { useStore } from '../state/store';
 import { Bar, Btn, Icon, Ribbon, YarnIcon, s } from './bits';
 import { CHAR_PORTRAIT, ICON, MONSTER_PORTRAIT } from './images';
 import { C } from './theme';
+import { EndlessRun } from './EndlessRun';
 
 /**
  * 미니게임 "실뭉치 달리기" 화면. 규칙은 src/game/minigame.ts 에 있고 여기는 움직임과 그림만 맡는다.
@@ -39,6 +40,7 @@ export function MiniGame({ visible, onClose }: { visible: boolean; onClose: () =
   const act = useStore((st) => st.act);
   const skin = useStore((st) => st.skin);
   const [phase, setPhase] = useState<Phase>('ready');
+  const [mode, setMode] = useState<'stage' | 'endless'>('stage');
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [, setFrame] = useState(0);
   const run = useRef<Run | null>(null);
@@ -46,7 +48,10 @@ export function MiniGame({ visible, onClose }: { visible: boolean; onClose: () =
   const startCount = miniStartCount(g.avatar.level, pet);
 
   useEffect(() => {
-    if (visible) setPhase('ready');
+    if (visible) {
+      setPhase('ready');
+      setMode('stage');
+    }
   }, [visible]);
 
   const begin = () => {
@@ -120,14 +125,15 @@ export function MiniGame({ visible, onClose }: { visible: boolean; onClose: () =
               {g.energy}/{CONFIG.mini.energyCap}
             </Text>
           </View>
-          <Text style={st.title}>실뭉치 달리기 · {playing || phase === 'result' ? r?.stage.stage : g.mini.stage}단계</Text>
+          <Text style={st.title}>{mode === 'endless' ? '무한 달리기' : `실뭉치 달리기 · ${playing || phase === 'result' ? r?.stage.stage : g.mini.stage}단계`}</Text>
           <Btn small ghost label="나가기" onPress={onClose} />
         </View>
 
         <View style={st.field} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-          <Road w={size.w} h={size.h} dist={r?.dist ?? 0} />
+          {mode === 'endless' && size.w ? <EndlessRun w={size.w} h={size.h} onExit={() => setMode('stage')} /> : null}
+          {mode === 'stage' ? <Road w={size.w} h={size.h} dist={r?.dist ?? 0} /> : null}
 
-          {playing ? (
+          {playing && mode === 'stage' ? (
             <>
               {r.stage.rows.map((row, i) => {
                 const y = playerY - (rowAt(i) - r.dist);
@@ -176,7 +182,7 @@ export function MiniGame({ visible, onClose }: { visible: boolean; onClose: () =
             </>
           ) : null}
 
-          {phase === 'ready' ? (
+          {phase === 'ready' && mode === 'stage' ? (
             <View style={st.center}>
               <View style={st.card}>
                 <Ribbon title={`${g.mini.stage}단계`} />
@@ -191,11 +197,14 @@ export function MiniGame({ visible, onClose }: { visible: boolean; onClose: () =
                   <Btn tone="gold" icon={ICON.bolt} label={g.energy > 0 ? '시작 (번개 1개)' : '번개가 없습니다'} disabled={g.energy <= 0 || size.w === 0} onPress={begin} />
                 </View>
                 {g.energy <= 0 ? <Text style={st.note}>번개는 운동 기록을 반영하면 생깁니다. 러닝 1km 에 1개입니다.</Text> : null}
+                <View style={{ alignSelf: 'stretch' }}>
+                  <Btn ghost label={`무한 달리기 (최고 ${g.mini.best ?? 0}점)`} onPress={() => setMode('endless')} />
+                </View>
               </View>
             </View>
           ) : null}
 
-          {phase === 'result' && r ? (
+          {phase === 'result' && r && mode === 'stage' ? (
             <View style={st.center}>
               <View style={st.card}>
                 <Ribbon title={r.win ? '통과' : '실패'} />

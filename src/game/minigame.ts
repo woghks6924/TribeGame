@@ -48,3 +48,11 @@ export function miniRun(stage: MiniStage, start: number, lanes: (0 | 1)[]): numb
   return count;
 }
 export const miniWin = (stage: MiniStage, count: number) => count >= stage.bossHp;
+
+/* ---------- 무한 달리기 ---------- */
+/** 출발 후 t초의 속도(m/s). 10초마다 빨라지고 최대치가 있다. */
+export const endlessSpeed = (t: number) => Math.min(CONFIG.endless.maxSpeed, CONFIG.endless.speed + Math.floor(t / 10) * CONFIG.endless.speedUpPer10s);
+/** 거리 d(m)에서 다음 장애물 줄까지의 간격. 멀리 갈수록 촘촘해진다. */
+export const endlessGap = (d: number) => Math.max(CONFIG.endless.minGapM, CONFIG.endless.gapM - d / 250);
+export const endlessScore = (meters: number, yarns: number) => Math.floor(meters) + yarns * CONFIG.endless.yarnScore;
+export const endlessLint = (score: number) => Math.min(CONFIG.endless.lintCap, Math.floor(score / CONFIG.endless.lintPer));

@@ -86,7 +86,7 @@ export type GameState = {
   /** 미니게임 입장에 쓰는 번개. 운동 기록을 반영하면 생긴다. */
   energy: number;
   /** 미니게임 진행: 다음에 도전할 스테이지 */
-  mini: { stage: number };
+  mini: { stage: number; best?: number };
   /** 도감: 한 번이라도 얻은 실 색, 잡은 몬스터 수 */
   dex: { yarn: YarnColor[]; bug: number; hidden: number };
   quests: { walkDone: boolean; pin: string | null; pinDone: boolean; cheered: boolean; cheersReceived: number };

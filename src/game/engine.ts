@@ -5,6 +5,7 @@ import { addXp, canPay, collect, creditOf, levelCost, pay, pickupRadiusM, simula
 import { metersBetween } from './geo';
 import type { BattleResult, DayWorld, GameState, LatLng, LiveEvent, LiveMode, Monster, Pet, PetType, Rand, RunReport, Workout, YarnColor } from './types';
 import { lintAround } from './spawn';
+import { endlessLint } from './minigame';
 import { CORRIDORS, areasTouched, corridorById, zoneOf } from './world';
 
 /**
@@ -314,6 +315,20 @@ export function miniFinish(prev: GameState, stage: number, win: boolean): GameSt
   s.lint %= CONFIG.lint.perWhite;
   s.yarn.white += white;
   s.feed = `미니게임 ${stage}단계 통과. 실밥 ${M.winLint}개${white ? `, 흰 실 ${white}개` : ''}를 받았습니다.`;
+  return seal(prev, s);
+}
+
+/** 무한 달리기 한 판 끝. 점수만큼 실밥, 최고 기록을 넘기면 흰 실 1개. */
+export function endlessFinish(prev: GameState, score: number): GameState {
+  const s = clone(prev);
+  const lint = endlessLint(score);
+  const record = score > (s.mini.best ?? 0);
+  if (record) s.mini.best = score;
+  s.lint += lint;
+  const white = Math.floor(s.lint / CONFIG.lint.perWhite) + (record && score > 0 ? 1 : 0);
+  s.lint %= CONFIG.lint.perWhite;
+  s.yarn.white += white;
+  s.feed = `무한 달리기 ${score}점${record ? ' (최고 기록)' : ''}. 실밥 ${lint}개${white ? `, 흰 실 ${white}개` : ''}.`;
   return seal(prev, s);
 }
 

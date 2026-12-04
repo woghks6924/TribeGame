@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, applyGate, miniFinish, miniRun, miniStage, miniStart, miniStartCount, miniWin, openDailyBox, questStars, SAMPLE_RUNS, addTile, hasTile, tilesVersion, allTiles, isWater, mapZoneAt, zoneOf, lintAround, liveFightBug, liveModeOf, liveTapYarn, liveTick, cheer, completeWalk, creditOf, exchangeWhite, genDay, importWorkout, initialState, knitPet, seeded, setPin, simulateBattle, startDay, teamScore, tierOf } from '..';
+import { CONFIG, endlessFinish, endlessGap, endlessLint, endlessSpeed, applyGate, miniFinish, miniRun, miniStage, miniStart, miniStartCount, miniWin, openDailyBox, questStars, SAMPLE_RUNS, addTile, hasTile, tilesVersion, allTiles, isWater, mapZoneAt, zoneOf, lintAround, liveFightBug, liveModeOf, liveTapYarn, liveTick, cheer, completeWalk, creditOf, exchangeWhite, genDay, importWorkout, initialState, knitPet, seeded, setPin, simulateBattle, startDay, teamScore, tierOf } from '..';
 import type { MiniStage } from '..';
 import { lineLengthM } from '../geo';
 import type { Monster, Workout } from '../types';
@@ -312,5 +312,26 @@ describe('미니게임', () => {
     const w = miniFinish(s, 1, true);
     expect(w.mini.stage).toBe(2);
     expect(w.lint + w.yarn.white * CONFIG.lint.perWhite).toBe(CONFIG.mini.winLint);
+  });
+});
+
+describe('무한 달리기', () => {
+  it('갈수록 빨라지고 촘촘해지되 한계가 있다', () => {
+    expect(endlessSpeed(0)).toBe(CONFIG.endless.speed);
+    expect(endlessSpeed(25)).toBeGreaterThan(endlessSpeed(5));
+    expect(endlessSpeed(9999)).toBe(CONFIG.endless.maxSpeed);
+    expect(endlessGap(0)).toBe(CONFIG.endless.gapM);
+    expect(endlessGap(99999)).toBe(CONFIG.endless.minGapM);
+  });
+  it('점수만큼 실밥을 주고, 최고 기록을 넘기면 흰 실을 준다', () => {
+    const s = initialState(5, seeded(1));
+    const a = endlessFinish(s, 450);
+    expect(a.mini.best).toBe(450);
+    const total = (x: typeof s) => x.lint + x.yarn.white * CONFIG.lint.perWhite;
+    expect(total(a) - total(s)).toBe(endlessLint(450) + CONFIG.lint.perWhite);
+    const b = endlessFinish(a, 100);
+    expect(b.mini.best).toBe(450);
+    expect(total(b) - total(a)).toBe(endlessLint(100));
+    expect(endlessLint(1e9)).toBe(CONFIG.endless.lintCap);
   });
 });
