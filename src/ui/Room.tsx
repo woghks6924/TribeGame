@@ -84,7 +84,8 @@ export function Room({ title }: { title: string }) {
               <Lights />
               <group position={[-0.45, 0, 0]} rotation={[0, 0.25, 0]}>
                 <Shadow />
-                <Avatar keyring={g.keyrings.length > 0} />
+                {/* idle 동작은 몸을 숙이고 고개를 돌려 뒷모습처럼 보인다. 방에서는 똑바로 선 자세로 멈춰 세운다. */}
+                <Avatar keyring={g.keyrings.length > 0} motion="win" still />
               </group>
               {pet ? (
                 <group position={[0.75, 0, 0.5]} rotation={[0, -0.4, 0]}>

@@ -13,11 +13,11 @@ export interface WorkoutSource {
 /** 개발용 가짜 출처. 샘플 코스와 실내 운동을 '오늘 한 운동'처럼 내준다. */
 export const mockWorkoutSource: WorkoutSource = {
   async listForDay(day) {
-    const runs: Workout[] = SAMPLE_RUNS.map((r, i) => ({ id: `${day}-run-${i}`, kind: 'run', indoor: false, label: r.label, distanceKm: r.km, durationMin: r.km * 6, route: r.route }));
+    const runs: Workout[] = SAMPLE_RUNS.map((r, i) => ({ id: `${day}-run-${i}`, kind: 'run', indoor: false, label: r.label, distanceKm: r.km, durationMin: r.km * 6, route: r.route, kcal: Math.round(r.km * 62), avgHr: 148 + (i % 4) * 5, cadence: 168 + (i % 3) * 4, climbM: [12, 96, 8, 6, 34, 21][i] ?? 10, startMin: 6 * 60 + 30 + i * 7 }));
     return [
       ...runs,
-      { id: `${day}-treadmill`, kind: 'run', indoor: true, label: '트레드밀', distanceKm: 5, durationMin: 30 },
-      { id: `${day}-gym`, kind: 'other', indoor: true, label: '헬스', distanceKm: 0, durationMin: 40 },
+      { id: `${day}-treadmill`, kind: 'run', indoor: true, label: '트레드밀', distanceKm: 5, durationMin: 30, kcal: 310, avgHr: 152, cadence: 170, startMin: 20 * 60 },
+      { id: `${day}-gym`, kind: 'other', indoor: true, label: '헬스', distanceKm: 0, durationMin: 40, kcal: 260, avgHr: 121, startMin: 19 * 60 + 10 },
     ];
   },
 };

@@ -50,7 +50,7 @@ function pick(actions: Map<string, AnimationAction>, clip: Clip): AnimationActio
   return actions.get('idle') ?? actions.values().next().value;
 }
 
-function Loaded({ skin, motion, keyring, once }: { skin: AvatarSkin; motion: Clip; keyring: boolean; once?: boolean }) {
+function Loaded({ skin, motion, keyring, once, still }: { skin: AvatarSkin; motion: Clip; keyring: boolean; once?: boolean; still?: boolean }) {
   const gltf = useLoader(GLTFLoader, loadableModel(AVATAR_FILES[skin])) as unknown as { scene: Group; animations: AnimationClip[] };
   const built = useMemo(() => build(gltf.scene, gltf.animations, keyring), [gltf, keyring]);
 
@@ -61,8 +61,10 @@ function Loaded({ skin, motion, keyring, once }: { skin: AvatarSkin; motion: Cli
     next.reset();
     next.setLoop(once ? LoopOnce : LoopRepeat, once ? 1 : Infinity);
     next.clampWhenFinished = !!once;
-    next.fadeIn(0.2).play();
-  }, [built, motion, once]);
+    next.fadeIn(still ? 0 : 0.2).play();
+    // still: 동작의 첫 자세로 멈춰 선다(방처럼 가만히 서 있어야 하는 곳).
+    next.paused = !!still;
+  }, [built, motion, once, still]);
 
   useEffect(() => () => void built.mixer.stopAllAction(), [built]);
   useFrame((_, dt) => built.mixer.update(Math.min(dt, 0.1)));
@@ -84,12 +86,12 @@ export class ModelBoundary extends Component<{ fallback: ReactNode; children: Re
 }
 
 /** 생성 에셋 아바타. 불러오는 동안과 실패했을 때는 fallback(회색 상자)을 보여준다. */
-export function AvatarModel({ skin, motion, keyring, once, fallback }: { skin: AvatarSkin; motion: Clip; keyring: boolean; once?: boolean; fallback: ReactNode }) {
+export function AvatarModel({ skin, motion, keyring, once, still, fallback }: { skin: AvatarSkin; motion: Clip; keyring: boolean; once?: boolean; still?: boolean; fallback: ReactNode }) {
   // key: 다른 아바타로 바꾸면 실패 상태도 새로 시작한다.
   return (
     <ModelBoundary key={skin} fallback={fallback}>
       <Suspense fallback={fallback}>
-        <Loaded skin={skin} motion={motion} keyring={keyring} once={once} />
+        <Loaded skin={skin} motion={motion} keyring={keyring} once={once} still={still} />
       </Suspense>
     </ModelBoundary>
   );

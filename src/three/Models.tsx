@@ -57,11 +57,11 @@ const HOOD = '#3449C4';
  * 아바타. skin 을 안 주면 고른 아바타(저장소의 skin)를 쓴다.
  * motion: 규격 동작 이름. once: 한 번만 하고 마지막 자세로 멈춤(공격, 승리 등).
  */
-export function Avatar({ skin, keyring = false, groupRef, motion = 'idle', once }: { skin?: AvatarSkin; keyring?: boolean; groupRef?: RefObject<Group | null>; motion?: Clip; once?: boolean }) {
+export function Avatar({ skin, keyring = false, groupRef, motion = 'idle', once, still }: { skin?: AvatarSkin; keyring?: boolean; groupRef?: RefObject<Group | null>; motion?: Clip; once?: boolean; still?: boolean }) {
   const chosen = useStore((st) => st.skin);
   return (
     <group ref={groupRef}>
-      <AvatarModel skin={skin ?? chosen} motion={motion} keyring={keyring} once={once} fallback={<BoxAvatar keyring={keyring} />} />
+      <AvatarModel skin={skin ?? chosen} motion={motion} keyring={keyring} once={once} still={still} fallback={<BoxAvatar keyring={keyring} />} />
     </group>
   );
 }

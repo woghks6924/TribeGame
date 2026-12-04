@@ -16,6 +16,15 @@ export type Workout = {
   distanceKm: number;
   durationMin: number;
   route?: LatLng[];
+  /** 건강 앱에 있으면 채워지는 값들. 인증 카드에만 쓴다(게임 규칙은 보지 않는다). */
+  kcal?: number;
+  avgHr?: number;
+  /** 분당 걸음 수 */
+  cadence?: number;
+  /** 오른 높이(m) */
+  climbM?: number;
+  /** 시작 시각: 자정부터 몇 분 */
+  startMin?: number;
 };
 /** outdoor: 경로 있는 야외 러닝 / indoor: 트레드밀·경로 없는 러닝 / other: 그 밖의 운동 */
 export type Tier = 'outdoor' | 'indoor' | 'other';
