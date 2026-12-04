@@ -1,7 +1,8 @@
 import { Modal, Text, View } from 'react-native';
 import { YARN } from '../game';
 import type { RunReport, YarnColor } from '../game';
-import { Btn, KV, s } from './bits';
+import { Btn, KV, YarnCount, s } from './bits';
+import { C } from './theme';
 
 const TIER_NOTE: Record<RunReport['tier'], string> = {
   outdoor: '야외 러닝: 경로 위의 실을 줍고 지도에 길이 남습니다.',
@@ -13,7 +14,6 @@ export function SummaryModal({ report, onClose }: { report: RunReport | null; on
   if (!report) return null;
   const w = report.workout;
   const colors = Object.keys(report.yarn) as YarnColor[];
-  const yarnText = colors.length ? colors.map((k) => `${YARN[k].name} ${report.yarn[k]}`).join(', ') : '없음';
   return (
     <Modal transparent animationType="slide" visible onRequestClose={onClose}>
       <View style={s.sheetBack}>
@@ -23,7 +23,18 @@ export function SummaryModal({ report, onClose }: { report: RunReport | null; on
           </Text>
           <Text style={s.sub}>{TIER_NOTE[report.tier]}</Text>
           <View>
-            <KV k="얻은 실" v={yarnText} />
+            <View style={{ backgroundColor: C.cream, borderRadius: 16, padding: 12, gap: 8, alignItems: 'center', marginBottom: 6 }}>
+              <Text style={{ fontSize: 13, fontWeight: '800', color: C.mute }}>얻은 실</Text>
+              {colors.length ? (
+                <View style={[s.wrap, { justifyContent: 'center' }]}>
+                  {colors.map((k) => (
+                    <YarnCount key={k} color={k} n={report.yarn[k] ?? 0} size={36} />
+                  ))}
+                </View>
+              ) : (
+                <Text style={s.sub}>이번에는 없습니다</Text>
+              )}
+            </View>
             {report.pinBonus ? <KV k="찜한 곳 보너스" v={`${YARN[report.pinBonus].name} 1`} /> : null}
             {report.battles.map((b) => (
               <KV key={b.monster.id} k={(b.monster.hidden ? '히든 ' : '') + b.monster.name} v={b.win ? '승리' : `도망. 체력 ${b.hpLeft} 남음`} />
@@ -33,7 +44,7 @@ export function SummaryModal({ report, onClose }: { report: RunReport | null; on
             <KV k="연속" v={`${report.streak}일`} />
             {report.questGold ? <KV k="크루 퀘스트" v="달성. 금실 1" /> : null}
           </View>
-          <Btn label="확인" onPress={onClose} />
+          <Btn tone="gold" label="받기" onPress={onClose} />
         </View>
       </View>
     </Modal>

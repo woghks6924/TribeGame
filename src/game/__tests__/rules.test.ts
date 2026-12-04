@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, SAMPLE_RUNS, addTile, hasTile, tilesVersion, allTiles, isWater, mapZoneAt, zoneOf, lintAround, liveFightBug, liveModeOf, liveTapYarn, liveTick, cheer, completeWalk, creditOf, exchangeWhite, genDay, importWorkout, initialState, knitPet, seeded, setPin, simulateBattle, startDay, teamScore, tierOf } from '..';
+import { CONFIG, openDailyBox, questStars, SAMPLE_RUNS, addTile, hasTile, tilesVersion, allTiles, isWater, mapZoneAt, zoneOf, lintAround, liveFightBug, liveModeOf, liveTapYarn, liveTick, cheer, completeWalk, creditOf, exchangeWhite, genDay, importWorkout, initialState, knitPet, seeded, setPin, simulateBattle, startDay, teamScore, tierOf } from '..';
 import { lineLengthM } from '../geo';
 import type { Monster, Workout } from '../types';
 
@@ -236,5 +236,33 @@ describe('타일 추가', () => {
   it('모양이 틀린 타일은 넣지 않는다', () => {
     addTile('81_0', { zones: 'o', paths: [], streams: [], shapes: [] });
     expect(hasTile('81_0')).toBe(false);
+  });
+});
+
+describe('오늘의 상자와 도감', () => {
+  it('매일 퀘스트를 2개 해야 열리고 하루 한 번만 열린다', () => {
+    let s = initialState(1, seeded(1));
+    expect(openDailyBox(s, seeded(2)).got).toBeNull();
+    s = cheer(s, '지호');
+    expect(questStars(s)).toBe(1);
+    expect(openDailyBox(s, seeded(2)).got).toBeNull();
+    s = completeWalk(s, CONFIG.quest.walkSteps);
+    const before = Object.values(s.yarn).reduce((a, b) => a + b, 0);
+    const r = openDailyBox(s, seeded(2));
+    expect(r.got).not.toBeNull();
+    expect(Object.values(r.state.yarn).reduce((a, b) => a + b, 0)).toBe(before + 1);
+    expect(openDailyBox(r.state, seeded(3)).got).toBeNull();
+  });
+  it('날이 바뀌면 상자를 다시 열 수 있다', () => {
+    let s = completeWalk(cheer(initialState(1, seeded(1)), '지호'), CONFIG.quest.walkSteps);
+    s = openDailyBox(s, seeded(2)).state;
+    s = startDay(s, 2, seeded(5));
+    expect(s.today.boxOpened).toBe(false);
+  });
+  it('처음 얻은 실 색이 도감에 적힌다', () => {
+    const s = initialState(1, seeded(1));
+    expect(s.dex.yarn).toEqual(['orange', 'pink']);
+    const next = completeWalk(s, CONFIG.quest.walkSteps);
+    expect(next.dex.yarn).toContain('white');
   });
 });

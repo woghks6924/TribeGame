@@ -1,16 +1,17 @@
-import { Canvas } from '../three/fiber';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CONFIG, PETS, PET_TYPES, YARN, YARN_KEYS, activePet, canPay, exchangeWhite, hasPet, hitDamage, knitPet, levelCost, levelUpPet, setActivePet, xpNeed } from '../game';
-import type { Yarn, YarnColor } from '../game';
-import { useStore } from '../state/store';
-import { Avatar, Floor, Lights, PetModel, Turntable } from '../three/Models';
-import { Bar, Btn, Card, Dot, H, KV, Pill, StatusHeader, Sub, s } from '../ui/bits';
-import { C } from '../ui/theme';
 import { AVATAR_SKINS } from '../assets-spec/spec';
-import { CHAR_PORTRAIT, PET_PORTRAIT } from '../ui/images';
+import { CONFIG, PETS, PET_RARITY, RARITY, THEMES, activePet, canPay, hitDamage, levelCost, levelUpPet, setActivePet } from '../game';
+import type { ThemeId } from '../game';
+import { useStore } from '../state/store';
+import { Avatar, Lights, PetModel, Shadow, Turntable } from '../three/Models';
+import { Stage } from '../ui/Stage';
+import { Btn, Card, Cost, Frame, H, Icon, Pill, Ribbon, StatusHeader, Sub, s } from '../ui/bits';
+import { CHAR_PORTRAIT, KEYRING_ICON, PET_PORTRAIT, UI } from '../ui/images';
+import type { IconName } from '../ui/images';
+import { C } from '../ui/theme';
 
-const EXCHANGE: YarnColor[] = ['blue', 'green', 'pink', 'orange'];
+const KEYRING_THEME = Object.fromEntries((Object.keys(THEMES) as ThemeId[]).map((id) => [THEMES[id].keyring, id])) as Record<string, ThemeId>;
 
 export default function CharacterScreen() {
   const g = useStore((st) => st.game);
@@ -18,142 +19,125 @@ export default function CharacterScreen() {
   const skin = useStore((st) => st.skin);
   const setSkin = useStore((st) => st.setSkin);
   const pet = activePet(g);
-
-  const Cost = ({ cost }: { cost: Partial<Yarn> }) => (
-    <View style={s.wrap}>
-      {(Object.keys(cost) as YarnColor[]).map((k) => (
-        <View key={k} style={[s.row, { gap: 4 }]}>
-          <Dot color={k} />
-          <Text style={{ fontSize: 13, color: g.yarn[k] < (cost[k] ?? 0) ? C.bad : C.ink }}>
-            {YARN[k].name} {g.yarn[k]}/{cost[k]}
-          </Text>
-        </View>
-      ))}
-    </View>
-  );
+  const skinName = AVATAR_SKINS.find((k) => k.id === skin)?.name ?? '';
 
   return (
     <SafeAreaView style={st.screen} edges={['top']}>
       <StatusHeader />
       <ScrollView contentContainerStyle={st.body}>
-        <View style={st.stage}>
-          <Canvas camera={{ position: [0, 2.0, 5.6], fov: 32 }} onCreated={({ camera }) => camera.lookAt(0, 0.95, 0)}>
-            <Lights />
-            <Floor />
-            <Turntable>
-              <group position={[-0.35, 0, 0]}>
-                <Avatar keyring={g.keyrings.length > 0} />
+        <Stage
+          image={UI.showcase}
+          height={400}
+          eye={[0, 1.7, 6.2]}
+          look={1.35}
+          overlay={
+            <View style={st.over} pointerEvents="none">
+              <Ribbon title={`${skinName} 러너`} />
+              <View style={st.power}>
+                <Icon name="fist" size={26} />
+                <Text style={st.powerText}>한 타 {hitDamage(g.avatar.level, pet)}</Text>
+              </View>
+            </View>
+          }>
+          <Lights />
+          <Turntable>
+            <Shadow />
+            <Avatar keyring={g.keyrings.length > 0} />
+            {pet ? (
+              <group position={[1.0, 0, 0.35]} rotation={[0, -0.5, 0]}>
+                <Shadow r={0.4} />
+                <PetModel type={pet.type} />
               </group>
-              {pet ? (
-                <group position={[0.65, 0, 0.3]} rotation={[0, -0.5, 0]}>
-                  <PetModel type={pet.type} />
-                </group>
-              ) : null}
-            </Turntable>
-          </Canvas>
-        </View>
+            ) : null}
+          </Turntable>
+        </Stage>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.skins}>
           {AVATAR_SKINS.map((k) => {
             const on = k.id === skin;
             return (
               <Pressable key={k.id} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${k.name} 아바타`} onPress={() => setSkin(k.id)} style={st.skin}>
-                <View style={[st.face, on && st.faceOn]}>
-                  <Image source={CHAR_PORTRAIT[k.id]} style={st.faceImg} />
+                <View style={on ? st.skinOn : undefined}>
+                  <Frame source={CHAR_PORTRAIT[k.id]} size={66} color={on ? C.accent : C.shade} />
                 </View>
-                <Text style={[st.skinName, on && { color: C.ink, fontWeight: '700' }]}>{k.name}</Text>
+                <Text style={[st.skinName, on && { color: C.accent }]}>{k.name}</Text>
               </Pressable>
             );
           })}
         </ScrollView>
 
         <View style={st.stats}>
-          <Stat k="아바타 레벨" v={`${g.avatar.level}`} />
-          <Stat k="누적 거리" v={`${g.avatar.km}km`} />
-          <Stat k="한 타 피해" v={`${hitDamage(g.avatar.level, pet)}`} />
-          <Stat k="쌓아둔 타수" v={`${g.storedHits}`} />
+          <Stat icon="map" k="누적 거리" v={`${g.avatar.km}km`} />
+          <Stat icon="knit" k="쌓아둔 타수" v={`${g.storedHits}`} />
+          <Stat icon="trophy" k="대항전" v={`${g.wins}승 ${g.losses}패`} />
         </View>
-        <View style={{ gap: 6 }}>
-          <View style={[s.row, { justifyContent: 'space-between' }]}>
-            <Text style={s.sub}>다음 레벨까지</Text>
-            <Text style={s.sub}>
-              {g.avatar.xp} / {xpNeed(g.avatar.level)}
-            </Text>
-          </View>
-          <Bar value={g.avatar.xp} max={xpNeed(g.avatar.level)} />
-        </View>
-
-        <Card>
-          <H>모은 실</H>
-          <View style={s.wrap}>
-            {YARN_KEYS.map((k) => (
-              <View key={k} style={st.yarn}>
-                <Dot color={k} />
-                <Text style={{ fontSize: 13, color: C.ink }}>{YARN[k].name}</Text>
-                <Text style={st.num}>{g.yarn[k]}</Text>
-              </View>
-            ))}
-          </View>
-          <Sub>흰 실 {CONFIG.white.exchangeRate}개를 색 실 1개로 바꿀 수 있습니다. 금실과 은실은 달려야만 얻습니다.</Sub>
-          <View style={s.wrap}>
-            {EXCHANGE.map((k) => (
-              <Btn key={k} small ghost label={`${YARN[k].name}로`} disabled={g.yarn.white < CONFIG.white.exchangeRate} onPress={() => act((x) => exchangeWhite(x, k))} />
-            ))}
-          </View>
-        </Card>
 
         <Card>
           <H>장비</H>
-          <View>
-            <KV k="크루 후드" v={`보유${g.wins ? ` · 승리 패치 ${g.wins}개` : ''}`} />
-            <KV k="키링" v={g.keyrings.length ? g.keyrings.join(', ') : '없음. 주간 대항전에서 이기면 받습니다'} />
+          <View style={st.slots}>
+            <View style={st.slot}>
+              <Frame size={64} color={C.accent}>
+                <Icon name="figure" size={46} />
+              </Frame>
+              <Text style={st.slotName}>크루 후드</Text>
+              <Text style={st.slotSub}>{g.wins ? `승리 패치 ${g.wins}` : '기본'}</Text>
+            </View>
+            {g.keyrings.length ? (
+              [...new Set(g.keyrings)].map((name) => (
+                <View key={name} style={st.slot}>
+                  <Frame source={KEYRING_ICON[KEYRING_THEME[name] ?? 'dist']} size={64} color={C.gold} />
+                  <Text style={st.slotName}>{name}</Text>
+                  <Text style={st.slotSub}>{g.keyrings.filter((x) => x === name).length}개</Text>
+                </View>
+              ))
+            ) : (
+              <View style={st.slot}>
+                <Frame source={KEYRING_ICON.dist} size={64} locked />
+                <Text style={st.slotName}>키링</Text>
+                <Text style={st.slotSub}>대항전 승리 보상</Text>
+              </View>
+            )}
           </View>
         </Card>
 
-        <View>
-          <H>펫</H>
-          <Sub>장소마다 다른 실로 뜹니다. 레벨을 올리면 한 타 피해가 1씩 늘어납니다.</Sub>
-        </View>
-        {g.pets.map((p, i) => (
-          <Card key={p.type}>
-            <View style={[s.row, { justifyContent: 'space-between' }]}>
-              <View style={[s.row, { gap: 10 }]}>
-                <Image source={PET_PORTRAIT[p.type]} style={st.petImg} />
-                <Text style={st.name}>
-                  {PETS[p.type].name} Lv.{p.lv}
-                </Text>
+        <H>내 펫</H>
+        {g.pets.length === 0 ? (
+          <Card>
+            <View style={[s.row, { gap: 12 }]}>
+              <Icon name="shop" size={48} />
+              <View style={{ flex: 1 }}>
+                <Text style={st.name}>아직 펫이 없습니다</Text>
+                <Sub>뜨개방 탭에서 모은 실로 첫 펫을 뜹니다.</Sub>
               </View>
-              {g.active === i ? <Pill tone="good" label="데려가는 중" /> : <Btn small ghost label="데려가기" onPress={() => act((x) => setActivePet(x, i))} />}
             </View>
-            <Sub>{PETS[p.type].ability}</Sub>
-            {p.lv < CONFIG.pet.maxLevel ? (
-              <>
-                <Cost cost={levelCost(p)} />
-                <Btn small label="레벨 올리기" disabled={!canPay(g.yarn, levelCost(p))} onPress={() => act((x) => levelUpPet(x, i))} />
-              </>
-            ) : (
-              <Pill label="최고 레벨" />
-            )}
           </Card>
-        ))}
-        {PET_TYPES.filter((t) => !hasPet(g, t)).map((t) => {
-          const cost = PETS[t].cost;
+        ) : null}
+        {g.pets.map((p, i) => {
+          const rarity = RARITY[PET_RARITY[p.type]];
+          const max = p.lv >= CONFIG.pet.maxLevel;
           return (
-            <Card key={t}>
-              <View style={[s.row, { justifyContent: 'space-between' }]}>
-                <View style={[s.row, { gap: 10 }]}>
-                  <Image source={PET_PORTRAIT[t]} style={[st.petImg, { opacity: 0.45 }]} />
-                  <Text style={st.name}>{PETS[t].name}</Text>
+            <Card key={p.type} style={g.active === i ? { borderColor: C.accent } : undefined}>
+              <View style={[s.row, { gap: 12, alignItems: 'flex-start' }]}>
+                <Frame source={PET_PORTRAIT[p.type]} size={76} color={rarity.hex} />
+                <View style={{ flex: 1, gap: 4 }}>
+                  <View style={[s.row, { justifyContent: 'space-between' }]}>
+                    <Text style={st.name}>{PETS[p.type].name}</Text>
+                    <Text style={[st.rarity, { color: rarity.hex }]}>{rarity.name}</Text>
+                  </View>
+                  <View style={s.row}>
+                    {Array.from({ length: CONFIG.pet.maxLevel }, (_, n) => (
+                      <View key={n} style={[st.pip, n < p.lv && { backgroundColor: C.gold, borderColor: C.goldDark }]} />
+                    ))}
+                    <Text style={st.lv}>Lv.{p.lv}</Text>
+                  </View>
+                  <Sub>{PETS[p.type].ability}</Sub>
                 </View>
-                <Pill label={cost ? '아직 없음' : `시즌 ${CONFIG.crew.seasonPetWins}승 보상`} />
               </View>
-              <Sub>{PETS[t].ability}</Sub>
-              {cost ? (
-                <>
-                  <Cost cost={cost} />
-                  <Btn small label="뜨기" disabled={!canPay(g.yarn, cost)} onPress={() => act((x) => knitPet(x, t))} />
-                </>
-              ) : null}
+              {max ? null : <Cost cost={levelCost(p)} have={g.yarn} />}
+              <View style={s.row}>
+                <View style={{ flex: 1 }}>{g.active === i ? <Btn small tone="green" label="데려가는 중" onPress={() => act((x) => setActivePet(x, -1))} /> : <Btn small ghost label="데려가기" onPress={() => act((x) => setActivePet(x, i))} />}</View>
+                <View style={{ flex: 1 }}>{max ? <Pill tone="gold" label="최고 레벨" /> : <Btn small tone="gold" label="레벨 올리기" disabled={!canPay(g.yarn, levelCost(p))} onPress={() => act((x) => levelUpPet(x, i))} />}</View>
+              </View>
             </Card>
           );
         })}
@@ -162,29 +146,36 @@ export default function CharacterScreen() {
   );
 }
 
-function Stat({ k, v }: { k: string; v: string }) {
+function Stat({ icon, k, v }: { icon: IconName; k: string; v: string }) {
   return (
     <View style={st.stat}>
-      <Text style={{ fontSize: 12, color: C.mute }}>{k}</Text>
-      <Text style={{ fontSize: 18, fontWeight: '600', color: C.ink, fontVariant: ['tabular-nums'] }}>{v}</Text>
+      <Icon name={icon} size={30} />
+      <Text style={st.statV}>{v}</Text>
+      <Text style={st.statK}>{k}</Text>
     </View>
   );
 }
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
-  body: { padding: 16, gap: 14, paddingBottom: 32 },
-  stage: { height: 240, borderRadius: 10, overflow: 'hidden', borderWidth: 1, borderColor: C.line, backgroundColor: '#D2D8DD' },
-  stats: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 10 },
-  yarn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: C.line, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6 },
-  num: { fontSize: 13, fontWeight: '700', color: C.ink, fontVariant: ['tabular-nums'] },
-  name: { fontSize: 15, fontWeight: '600', color: C.ink },
-  skins: { gap: 10, paddingVertical: 2 },
+  body: { padding: 14, gap: 14, paddingBottom: 32 },
+  over: { flex: 1, alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, paddingBottom: 12 },
+  power: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginLeft: 12, backgroundColor: 'rgba(255,253,247,0.92)', borderRadius: 999, paddingLeft: 6, paddingRight: 14, paddingVertical: 4, borderWidth: 2, borderColor: C.shade },
+  powerText: { fontSize: 15, fontWeight: '900', color: C.ink },
+  skins: { gap: 10, paddingVertical: 4, paddingHorizontal: 2 },
   skin: { alignItems: 'center', gap: 4 },
-  face: { width: 64, height: 64, borderRadius: 18, overflow: 'hidden', borderWidth: 2, borderColor: C.line, backgroundColor: C.panel },
-  faceOn: { borderWidth: 3, borderColor: C.accent, transform: [{ scale: 1.06 }] },
-  faceImg: { width: '100%', height: '100%' },
-  skinName: { fontSize: 12, color: C.mute },
-  petImg: { width: 44, height: 44, borderRadius: 12 },
+  skinOn: { transform: [{ scale: 1.08 }] },
+  skinName: { fontSize: 12, fontWeight: '800', color: C.mute },
+  stats: { flexDirection: 'row', gap: 8 },
+  stat: { flex: 1, alignItems: 'center', gap: 2, backgroundColor: C.panel, borderWidth: 2, borderBottomWidth: 5, borderColor: C.line, borderRadius: 16, paddingVertical: 10 },
+  statV: { fontSize: 18, fontWeight: '900', color: C.ink, fontVariant: ['tabular-nums'] },
+  statK: { fontSize: 12, fontWeight: '700', color: C.mute },
+  slots: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  slot: { alignItems: 'center', gap: 2, width: 84 },
+  slotName: { fontSize: 12, fontWeight: '800', color: C.ink, textAlign: 'center' },
+  slotSub: { fontSize: 11, color: C.mute, textAlign: 'center' },
+  name: { fontSize: 17, fontWeight: '900', color: C.ink },
+  rarity: { fontSize: 12, fontWeight: '900' },
+  pip: { width: 16, height: 10, borderRadius: 5, backgroundColor: C.cream, borderWidth: 1, borderColor: C.shade },
+  lv: { fontSize: 12, fontWeight: '800', color: C.mute },
 });

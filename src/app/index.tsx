@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CONFIG, CORRIDORS, HOME_DEFAULT, PETS, SAMPLE_RUNS, YARN, activePet, completeWalk, corridorById, hasPet, liveModeOf, liveNearby, setActivePet, setPin, tierOf } from '../game';
-import type { BattleResult, RunReport, Workout } from '../game';
+import { CONFIG, CORRIDORS, HOME_DEFAULT, PETS, SAMPLE_RUNS, YARN, activePet, completeWalk, corridorById, hasPet, liveModeOf, liveNearby, openDailyBox, questStars, setActivePet, setPin, tierOf, xpNeed } from '../game';
+import type { BattleResult, RunReport, Workout, Yarn, YarnColor } from '../game';
 import { deviceLocation } from '../services/deviceLocation';
 import { joystickLocation, simulatedLocation } from '../services/liveLocation';
 import { World3D } from '../three/World3D';
@@ -12,7 +12,8 @@ import { useStore } from '../state/store';
 import { BattleModal } from '../ui/BattleModal';
 import { GameMap } from '../ui/GameMap';
 import { SummaryModal } from '../ui/SummaryModal';
-import { Btn, Card, H, Pill, Sub, s } from '../ui/bits';
+import { Bar, Btn, Card, H, Icon, Pill, RoundBtn, Stars, Sub, YarnCount, YarnIcon, s } from '../ui/bits';
+import { CHAR_PORTRAIT, ICON } from '../ui/images';
 import { C } from '../ui/theme';
 
 const TIER_LABEL = { outdoor: '야외', indoor: '실내', other: '다른 운동' } as const;
@@ -35,6 +36,9 @@ export default function MapScreen() {
   const [view, setView] = useState<'3d' | 'map'>('3d');
   const [joy, setJoy] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [quest, setQuest] = useState(false);
+  const [boxGot, setBoxGot] = useState<Partial<Yarn> | null>(null);
+  const skin = useStore((st) => st.skin);
 
   const [picker, setPicker] = useState(false);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
@@ -77,6 +81,14 @@ export default function MapScreen() {
       setReport(r);
     }
   };
+  const stars = questStars(g);
+  const boxReady = !g.today.boxOpened && stars >= CONFIG.quest.boxNeed;
+  const openBox = () => {
+    const r = openDailyBox(g, Math.random);
+    if (!r.got) return;
+    act(() => r.state);
+    setBoxGot(r.got);
+  };
   const checkSteps = async () => {
     const n = await stepsSource.stepsForDay(g.day);
     setSteps(n);
@@ -91,27 +103,41 @@ export default function MapScreen() {
         ) : (
           <GameMap game={g} world={world} me={live.me} />
         )}
-        <View style={st.toggle}>
-          <Chip label="3D 탐험" on={view === '3d'} onPress={() => setView('3d')} />
-          <Chip label="전체 지도" on={view === 'map'} onPress={() => setView('map')} />
-          <Chip label="메뉴" on={false} onPress={() => setMenu(true)} />
+        <View style={st.side}>
+          <RoundBtn icon="map" label={view === '3d' ? '전체 지도' : '3D 탐험'} onPress={() => setView(view === '3d' ? 'map' : '3d')} />
+          <RoundBtn icon="gift" label="퀘스트" badge={boxReady ? '!' : undefined} onPress={() => setQuest(true)} />
+          <RoundBtn icon="knit" label="운동 기록" onPress={() => setPicker(true)} />
+          <RoundBtn icon="paw" label="메뉴" onPress={() => setMenu(true)} />
         </View>
         <View style={st.hud} pointerEvents="none">
-          <View style={st.hudBox}>
-            <Text style={st.hudText}>
-              {world.rain ? '비' : '맑음'} · 연속 {g.avatar.streak}일 · Lv.{g.avatar.level}
-            </Text>
-            <Text style={st.hudText}>
-              실밥 {g.lint}/{CONFIG.lint.perWhite} · 흰 실 {g.yarn.white} · 타수 {g.storedHits}
-            </Text>
-            {live.on ? (
-              <Text style={st.hudText}>
+          <View style={st.profile}>
+            <View style={st.face}>
+              <Image source={CHAR_PORTRAIT[skin]} style={{ width: '100%', height: '100%' }} />
+            </View>
+            <View style={{ flex: 1, gap: 3 }}>
+              <View style={[s.row, { justifyContent: 'space-between' }]}>
+                <Text style={st.level}>Lv.{g.avatar.level}</Text>
+                <Text style={st.streak}>
+                  {world.rain ? '비 · ' : ''}연속 {g.avatar.streak}일
+                </Text>
+              </View>
+              <Bar value={g.avatar.xp} max={xpNeed(g.avatar.level)} color={C.gold} height={9} />
+            </View>
+          </View>
+          <View style={s.wrap}>
+            <HudChip icon={<Icon name="fist" size={20} />} text={`${g.storedHits}`} label="쌓아둔 타수" />
+            <HudChip icon={<YarnIcon color="white" size={20} />} text={`${g.yarn.white}`} label="흰 실" />
+            <HudChip icon={<Icon name="lint" size={20} />} text={`${g.lint}/${CONFIG.lint.perWhite}`} label="실밥" />
+          </View>
+          {live.on ? (
+            <View style={[st.mode, { backgroundColor: mode === 'run' ? C.good : mode === 'walk' ? C.accent : C.bad }]}>
+              <Text style={st.modeText}>
                 {mode === 'run' ? '달리는 중' : mode === 'walk' ? '걷는 중' : '너무 빠름'} · {live.sessionKm.toFixed(2)}km
               </Text>
-            ) : null}
-          </View>
+            </View>
+          ) : null}
           {g.feed ? (
-            <View style={st.hudBox}>
+            <View style={st.toast}>
               <Text style={st.feedText} numberOfLines={3}>
                 {g.feed}
               </Text>
@@ -125,10 +151,8 @@ export default function MapScreen() {
           </View>
         ) : (
           <View style={st.startBox}>
-            {deviceLocation ? <Btn label="내 위치로 탐험 시작" onPress={() => startOther(deviceLocation!)} /> : null}
-            <View style={st.glass}>
-              <Btn ghost={!!deviceLocation} label="조이스틱으로 돌아다니기" onPress={startJoy} />
-            </View>
+            {deviceLocation ? <Btn icon={ICON.map} label="내 위치로 탐험 시작" onPress={() => startOther(deviceLocation!)} /> : null}
+            <Btn ghost={!!deviceLocation} icon={deviceLocation ? undefined : ICON.figure} label="조이스틱으로 돌아다니기" onPress={startJoy} />
           </View>
         )}
       </View>
@@ -200,7 +224,7 @@ export default function MapScreen() {
 
         <Card>
           <H>데려갈 펫</H>
-          <Sub>{pet ? `${PETS[pet.type].ability}.` : g.pets.length ? '펫마다 줍는 능력이 다릅니다.' : '아직 펫이 없습니다. 캐릭터 탭에서 실로 뜰 수 있습니다.'}</Sub>
+          <Sub>{pet ? `${PETS[pet.type].ability}.` : g.pets.length ? '펫마다 줍는 능력이 다릅니다.' : '아직 펫이 없습니다. 뜨개방에서 실로 뜰 수 있습니다.'}</Sub>
           <View style={s.wrap}>
             <Chip label="없음" on={g.active === -1} onPress={() => act((x) => setActivePet(x, -1))} />
             {g.pets.map((p, i) => (
@@ -209,8 +233,44 @@ export default function MapScreen() {
           </View>
         </Card>
 
+        <Btn ghost label="개발용: 다음 날로" onPress={devNextDay} />
+      </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal transparent animationType="slide" visible={quest} onRequestClose={() => setQuest(false)}>
+        <View style={s.sheetBack}>
+          <View style={[s.sheet, { paddingHorizontal: 0, paddingBottom: 0 }]}>
+            <View style={[s.row, { justifyContent: 'space-between', paddingHorizontal: 16 }]}>
+              <Text style={s.sheetTitle}>오늘의 퀘스트</Text>
+              <Btn small ghost label="닫기" onPress={() => { setQuest(false); setBoxGot(null); }} />
+            </View>
+      <ScrollView contentContainerStyle={st.panel}>
+        <Card style={{ alignItems: 'center', borderColor: boxReady ? C.gold : C.line }}>
+          <Image source={ICON.gift} style={{ width: 96, height: 96, opacity: g.today.boxOpened && !boxGot ? 0.4 : 1 }} />
+          <Stars n={stars} size={26} />
+          {boxGot ? (
+            <>
+              <Text style={st.qTitle}>상자에서 나왔습니다</Text>
+              <View style={s.wrap}>
+                {(Object.keys(boxGot) as YarnColor[]).map((k) => (
+                  <YarnCount key={k} color={k} n={boxGot[k] ?? 0} size={40} />
+                ))}
+              </View>
+            </>
+          ) : (
+            <Sub>{g.today.boxOpened ? '오늘 상자는 이미 열었습니다. 내일 다시 찹니다.' : `퀘스트 ${CONFIG.quest.boxNeed}개를 하면 상자가 열립니다. 3개를 다 하면 흰 실이 하나 더 나옵니다.`}</Sub>
+          )}
+          {g.today.boxOpened ? null : (
+            <View style={{ alignSelf: 'stretch' }}>
+              <Btn tone="gold" label={boxReady ? '상자 열기' : `별 ${stars}/${CONFIG.quest.boxNeed}`} disabled={!boxReady} onPress={openBox} />
+            </View>
+          )}
+        </Card>
+
         <Card>
-          <H>오늘의 퀘스트</H>
+          <H>매일 퀘스트</H>
           <View style={st.quest}>
             <View style={{ flex: 1 }}>
               <Text style={st.qTitle}>펫 산책</Text>
@@ -245,7 +305,6 @@ export default function MapScreen() {
           </View>
         </Card>
 
-        <Btn ghost label="개발용: 다음 날로" onPress={devNextDay} />
       </ScrollView>
           </View>
         </View>
@@ -287,10 +346,19 @@ function simRouteStart(pin: string | null) {
   return (pin ? corridorById(pin)?.line[0] : undefined) ?? HOME_DEFAULT;
 }
 
+function HudChip({ icon, text, label }: { icon: React.ReactNode; text: string; label: string }) {
+  return (
+    <View style={st.hudChip} accessibilityLabel={`${label} ${text}`}>
+      {icon}
+      <Text style={st.hudText}>{text}</Text>
+    </View>
+  );
+}
+
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={[st.chip, on && { borderColor: C.accent }]}>
-      <Text style={{ fontSize: 13, color: on ? C.accent : C.ink, fontWeight: on ? '700' : '400' }}>{label}</Text>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={[st.chip, on && { borderColor: C.accent, backgroundColor: '#E4EAFE' }]}>
+      <Text style={{ fontSize: 13, color: on ? C.accent : C.ink, fontWeight: on ? '900' : '600' }}>{label}</Text>
     </Pressable>
   );
 }
@@ -298,18 +366,24 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
   stage: { flex: 1, backgroundColor: '#E3E7EA', overflow: 'hidden' },
-  hud: { position: 'absolute', top: 10, left: 10, right: 150, gap: 6, alignItems: 'flex-start' },
-  hudBox: { backgroundColor: 'rgba(246,247,248,0.9)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: C.line, gap: 2 },
-  hudText: { fontSize: 12, fontWeight: '600', color: C.ink, fontVariant: ['tabular-nums'] },
-  feedText: { fontSize: 12, color: C.mute, lineHeight: 17 },
-  toggle: { position: 'absolute', top: 10, right: 10, gap: 6, alignItems: 'flex-end' },
+  hud: { position: 'absolute', top: 10, left: 10, right: 92, gap: 6, alignItems: 'flex-start' },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', maxWidth: 260, backgroundColor: 'rgba(255,253,247,0.94)', borderRadius: 28, padding: 5, paddingRight: 14, borderWidth: 2, borderBottomWidth: 4, borderColor: C.shade },
+  face: { width: 44, height: 44, borderRadius: 22, overflow: 'hidden', borderWidth: 3, borderColor: C.accent, backgroundColor: C.cream },
+  level: { fontSize: 16, fontWeight: '900', color: C.ink },
+  streak: { fontSize: 12, fontWeight: '800', color: C.goldDark },
+  hudChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(39,48,74,0.82)', borderRadius: 999, paddingLeft: 5, paddingRight: 10, paddingVertical: 3 },
+  hudText: { fontSize: 13, fontWeight: '900', color: '#FFFFFF', fontVariant: ['tabular-nums'] },
+  mode: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
+  modeText: { fontSize: 13, fontWeight: '900', color: '#FFFFFF', fontVariant: ['tabular-nums'] },
+  toast: { backgroundColor: 'rgba(255,253,247,0.94)', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 2, borderColor: C.shade },
+  feedText: { fontSize: 12, fontWeight: '600', color: C.ink, lineHeight: 17 },
+  side: { position: 'absolute', top: 10, right: 10, gap: 8, alignItems: 'center' },
   startBox: { position: 'absolute', left: 16, right: 16, bottom: 16, gap: 8 },
-  endBox: { position: 'absolute', right: 14, bottom: 14, backgroundColor: 'rgba(246,247,248,0.9)', borderRadius: 8 },
-  glass: { backgroundColor: 'rgba(246,247,248,0.9)', borderRadius: 8 },
+  endBox: { position: 'absolute', right: 14, bottom: 14 },
   panel: { padding: 16, gap: 14, paddingBottom: 32 },
-  chip: { borderWidth: 1, borderColor: C.line, backgroundColor: C.panel, borderRadius: 999, paddingHorizontal: 12, minHeight: 36, justifyContent: 'center' },
+  chip: { borderWidth: 2, borderColor: C.shade, backgroundColor: C.panel, borderRadius: 999, paddingHorizontal: 12, minHeight: 36, justifyContent: 'center' },
   quest: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  qTitle: { fontSize: 14, fontWeight: '600', color: C.ink },
-  opt: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: 1, borderColor: C.line, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 9, minHeight: 48 },
-  num: { fontSize: 14, color: C.ink, fontVariant: ['tabular-nums'] },
+  qTitle: { fontSize: 15, fontWeight: '800', color: C.ink },
+  opt: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: C.panel, borderWidth: 2, borderBottomWidth: 4, borderColor: C.line, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9, minHeight: 52 },
+  num: { fontSize: 15, fontWeight: '800', color: C.ink, fontVariant: ['tabular-nums'] },
 });

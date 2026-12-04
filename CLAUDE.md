@@ -1,7 +1,7 @@
 # TRI.BE Race
 
 러닝크루용 iOS 앱. 달린 기록을 가져와 지도 위의 실을 줍고, 그 실로 펫을 뜨고, 크루끼리 주간 대항전을 한다.
-지금은 **그레이박스에서 에셋으로 넘어가는 단계**다. 화풍은 아트토이. 아바타 7종(고를 수 있음)·펫 6종·몬스터 2종·건물·가게·실 뭉치가 생성 에셋(GLB)으로 들어갔다. 나무는 아직 원뿔이다. 화면 UI 는 아직 웹 화면 같아서 게임식으로 다시 짜야 한다.
+지금은 **그레이박스에서 에셋으로 넘어가는 단계**다. 화풍은 아트토이. 아바타 7종(고를 수 있음)·펫 6종·몬스터 2종·건물·가게·실 뭉치가 생성 에셋(GLB)으로 들어갔다. 나무는 아직 원뿔이다. 화면은 게임식 UI(크림색+코발트, 두툼한 버튼, 아이콘 수량, 5탭)로 바꿨다.
 
 Expo·React Native API를 쓰기 전에는 `AGENTS.md`의 지침대로 설치된 SDK 버전의 문서를 먼저 확인한다.
 
@@ -41,8 +41,8 @@ src/three/        3D. AvatarModel(리깅 아바타), StaticModel(펫·몬스터�
 assets/models/    앱에 묶는 3D 모델. scripts/assets/meshy.mjs 가 Meshy API 로 만든다
 assets/icons, ui, portraits/  2D. scripts/assets/icons.mjs 가 assets/raw(저장소 밖) 원본에서 만든다
 scripts/assets/   에셋 자동화. 원본 목록은 assets/raw-manifest.json
-src/ui/           공용 UI, 전투·요약 모달
-src/app/          화면 (Expo Router): 지도, 캐릭터, 크루
+src/ui/           공용 UI. bits.tsx(버튼·카드·아이콘 수량·리본), images.ts(그림 목록), Stage.tsx(배경 그림 위 3D 무대), 전투·요약 모달
+src/app/          화면 (Expo Router) 5탭: 탐험(index), 캐릭터, 뜨개방(shop), 도감(dex), 크루
 src/assets-spec/  에셋 교체 규격 (docs/ASSET_SPEC.md 와 짝)
 web-preview/      웹 미리보기 전용 시작점과 묶기 스크립트. 아이폰 앱은 쓰지 않는다.
 ```
@@ -56,6 +56,8 @@ web-preview/      웹 미리보기 전용 시작점과 묶기 스크립트. 아�
 - 규칙을 바꾸면 `src/game/__tests__/`에 테스트를 같이 고친다.
 - 외부 연동(건강 앱, 서버)은 `src/services/`의 인터페이스 뒤에 둔다. 화면과 규칙은 출처를 몰라야 한다.
 - 화면 문구는 한국어, 해요체가 아닌 합니다체로 짧게.
+- 화면은 웹 페이지처럼 만들지 않는다: 수량은 아이콘+숫자(`YarnCount`), 버튼은 `Btn`(두툼한 입체), 색은 `src/ui/theme.ts`. 화폐는 실 하나뿐이다(코인·보석을 넣지 않는다).
+- 누를 수 있는 칸 안에 그림을 넣을 때는 `pointerEvents="none"` 인 View 로 감싼다(`Frame`, `Btn` 은 이미 그렇다).
 - 끝내기 전에 `npm run typecheck` 와 `npm test` 를 돌린다.
 - 비밀값(Supabase service_role 키 등)은 `.env.local` 에만 둔다. 앱에서 쓰는 값은 `EXPO_PUBLIC_` 로 시작하는 공개해도 되는 것만.
 
@@ -83,4 +85,4 @@ npm run web-preview   # 폰 브라우저용 미리보기 묶기 → web-preview/
 4. 서버(Supabase 예정): 크루, 크루원 기록, 대항전 매칭. `crew.ts` 의 `simulateOthersDay` 를 실제 데이터로 바꾼다.
 5. 서울 지형: `node scripts/osm/seoul.mjs` 로 서울 전체를 굽고 Supabase 에 올린 뒤 `.env.local` 에 주소를 넣는다. 앱 안 OSM 출처 표기, 트랙 전용 실. `docs/MAP_DATA.md`.
 6. 스토리 공유 카드.
-7. 에셋: 3D 는 다 들어갔다(`docs/ASSET_SPEC.md`). **아이폰에서 GLB 로딩은 아직 확인 전이다.** 다음은 게임식 UI(캐릭터·상점·도감 화면, `assets/ui` 배경·부품 사용), 나무 모델, 장비 아이템.
+7. 에셋: 3D 는 다 들어갔다(`docs/ASSET_SPEC.md`). **아이폰에서 GLB 로딩과 투명 3D 무대(Stage)는 아직 확인 전이다.** 다음은 나무 모델, 장비 아이템(신발·모자), 3D 세계의 색을 UI 톤에 맞추기.

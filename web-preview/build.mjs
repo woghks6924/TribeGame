@@ -34,7 +34,7 @@ writeFileSync(
 <title>TRI.BE Race 앱 미리보기</title>
 <style>
 html, body { height: 100%; margin: 0; }
-body { overflow: hidden; background: #E6E9EC; color-scheme: light; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+body { overflow: hidden; background: #F6EEDD; color-scheme: light; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
 #root { display: flex; height: 100%; }
 </style>
 </head>

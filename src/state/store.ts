@@ -132,7 +132,7 @@ export const useStore = create<Store>()(
     {
       name: 'tribe-race-v0',
       // 저장 모양이 바뀌면 숫자를 올린다. 그레이박스 단계에서는 옛 저장을 버리고 새로 시작한다.
-      version: 3,
+      version: 4,
       migrate: () => ({ game: initialState(realDay(), Math.random), devOffset: 0 }),
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({ game: s.game, devOffset: s.devOffset, skin: s.skin }),

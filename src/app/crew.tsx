@@ -1,8 +1,9 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CONFIG, THEMES, cheer, hasPet, teamScore } from '../game';
 import { useStore } from '../state/store';
-import { Bar, Btn, Card, H, KV, Pill, StatusHeader, Sub, s } from '../ui/bits';
+import { Bar, Btn, Card, H, Icon, KV, Pill, Ribbon, StatusHeader, Sub, YarnIcon, s } from '../ui/bits';
+import { ICON, KEYRING_ICON } from '../ui/images';
 import { C } from '../ui/theme';
 
 export default function CrewScreen() {
@@ -22,15 +23,30 @@ export default function CrewScreen() {
     <SafeAreaView style={st.screen} edges={['top']}>
       <StatusHeader />
       <ScrollView contentContainerStyle={st.body}>
-        <Card>
-          <View>
-            <H>이번 주 주제: {th.name}</H>
-            <Sub>
-              {th.desc} 남은 날 {daysLeft}일.
-            </Sub>
+        <Card style={{ alignItems: 'center' }}>
+          <Ribbon title={th.name} width={250} />
+          <Sub>
+            {th.desc} 남은 날 {daysLeft}일.
+          </Sub>
+          <View style={st.vs}>
+            <View style={st.side}>
+              <Text style={st.team}>TRI.BE</Text>
+              <Text style={[st.score, { color: C.accent }]}>{a}</Text>
+            </View>
+            <View style={st.vsBadge}>
+              <Text style={st.vsText}>VS</Text>
+            </View>
+            <View style={st.side}>
+              <Text style={st.team} numberOfLines={1}>
+                {w.oppName}
+              </Text>
+              <Text style={st.score}>{b}</Text>
+            </View>
           </View>
-          <Team name="TRI.BE" score={`${a}${th.unit}`} value={a} max={max} color={C.accent} />
-          <Team name={w.oppName} score={`${b}${th.unit}`} value={b} max={max} color={C.ink} />
+          <View style={st.tug}>
+            <View style={{ flex: Math.max(a, max * 0.04), backgroundColor: C.accent }} />
+            <View style={{ flex: Math.max(b, max * 0.04), backgroundColor: C.ink }} />
+          </View>
           <View style={s.row}>
             <Pill tone={a > b ? 'good' : a < b ? 'bad' : 'mute'} label={a > b ? '앞서는 중' : a < b ? '뒤지는 중' : '동점'} />
             {a !== b ? (
@@ -39,6 +55,14 @@ export default function CrewScreen() {
                 {th.unit} 차이
               </Text>
             ) : null}
+          </View>
+          <View style={st.prize}>
+            <Text style={st.prizeLabel}>이기면</Text>
+            <Image source={KEYRING_ICON[w.theme]} style={{ width: 40, height: 40 }} />
+            <YarnIcon color="gold" size={34} />
+            <Text style={st.prizeLabel}>
+              {th.keyring} + 금실 1
+            </Text>
           </View>
         </Card>
 
@@ -63,7 +87,7 @@ export default function CrewScreen() {
               <Text style={st.mNum}>
                 {m.km}km · {m.workouts}회 · {m.areas.length}곳
               </Text>
-              {i > 0 ? <Btn small ghost label="응원" disabled={g.quests.cheered} onPress={() => act((x) => cheer(x, m.name))} /> : <View style={{ width: 52 }} />}
+              {i > 0 ? <Btn small ghost icon={ICON.clap} label="응원" disabled={g.quests.cheered} onPress={() => act((x) => cheer(x, m.name))} /> : <Icon name="flag" size={30} />}
             </View>
           ))}
         </Card>
@@ -87,24 +111,19 @@ export default function CrewScreen() {
   );
 }
 
-function Team({ name, score, value, max, color }: { name: string; score: string; value: number; max: number; color: string }) {
-  return (
-    <View style={{ gap: 4 }}>
-      <View style={[s.row, { justifyContent: 'space-between' }]}>
-        <Text style={st.team}>{name}</Text>
-        <Text style={st.score}>{score}</Text>
-      </View>
-      <Bar value={value} max={max} color={color} />
-    </View>
-  );
-}
-
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
-  body: { padding: 16, gap: 14, paddingBottom: 32 },
-  team: { fontSize: 15, fontWeight: '600', color: C.ink },
-  score: { fontSize: 20, fontWeight: '600', color: C.ink, fontVariant: ['tabular-nums'] },
+  body: { padding: 14, gap: 14, paddingBottom: 32 },
+  vs: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 8 },
+  side: { flex: 1, alignItems: 'center' },
+  team: { fontSize: 14, fontWeight: '800', color: C.mute },
+  score: { fontSize: 38, fontWeight: '900', color: C.ink, fontVariant: ['tabular-nums'] },
+  vsBadge: { width: 46, height: 46, borderRadius: 23, backgroundColor: C.gold, borderWidth: 3, borderColor: C.goldDark, alignItems: 'center', justifyContent: 'center' },
+  vsText: { fontSize: 15, fontWeight: '900', color: '#4A3305' },
+  tug: { flexDirection: 'row', alignSelf: 'stretch', height: 16, borderRadius: 8, overflow: 'hidden', borderWidth: 2, borderColor: C.shade },
+  prize: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.cream, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6 },
+  prizeLabel: { fontSize: 12, fontWeight: '800', color: C.ink },
   member: { flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderBottomColor: C.line, paddingVertical: 6 },
-  mName: { width: 44, fontSize: 14, fontWeight: '600', color: C.ink },
+  mName: { width: 44, fontSize: 14, fontWeight: '800', color: C.ink },
   mNum: { flex: 1, fontSize: 13, color: C.mute, fontVariant: ['tabular-nums'] },
 });

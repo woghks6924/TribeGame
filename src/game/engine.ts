@@ -15,7 +15,12 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 export const weekOf = (day: number) => Math.floor(day / 7);
 export const activePet = (s: GameState): Pet | null => (s.active >= 0 ? s.pets[s.active] ?? null : null);
 export const hasPet = (s: GameState, t: PetType) => s.pets.some((p) => p.type === t);
-const freshToday = (): GameState['today'] => ({ collected: [], imported: [], bugDone: false, didWorkout: false, routes: 0, walkPicks: 0, liveFought: [], lint: 0 });
+const freshToday = (): GameState['today'] => ({ collected: [], imported: [], bugDone: false, didWorkout: false, routes: 0, walkPicks: 0, liveFought: [], lint: 0, boxOpened: false });
+/** 상태를 돌려주기 직전에 부른다. 새로 얻은 실 색을 도감에 적는다. */
+function seal(prev: GameState, s: GameState): GameState {
+  for (const k of Object.keys(s.yarn) as YarnColor[]) if (s.yarn[k] > prev.yarn[k] && !s.dex.yarn.includes(k)) s.dex.yarn.push(k);
+  return s;
+}
 const freshQuests = (cheersReceived = 0): GameState['quests'] => ({ walkDone: false, pin: null, pinDone: false, cheered: false, cheersReceived });
 
 export function initialState(day: number, rand: Rand): GameState {
@@ -37,9 +42,10 @@ export function initialState(day: number, rand: Rand): GameState {
     storedHits: 0,
     lint: 0,
     today: freshToday(),
+    dex: { yarn: ['orange', 'pink'], bug: 0, hidden: 0 },
     quests: freshQuests(),
     week,
-    feed: '주황 실 3개와 분홍 실 2개로 시작합니다. 캐릭터 탭에서 첫 펫을 떠 보세요.',
+    feed: '주황 실 3개와 분홍 실 2개로 시작합니다. 뜨개방에서 첫 펫을 떠 보세요.',
   };
 }
 
@@ -115,7 +121,7 @@ export function startDay(prev: GameState, day: number, rand: Rand): GameState {
   if (cheers) s.feed ||= '크루원이 응원을 보냈습니다. 다음 전투에서 1타가 추가됩니다.';
   if (checkCrewQuest(s)) s.feed = '크루 퀘스트 달성. 금실 1개를 받았습니다.';
   s.feed ||= '새 실이 깔렸습니다.';
-  return s;
+  return seal(prev, s);
 }
 
 /** 운동 기록 하나를 게임에 반영한다. 같은 기록은 한 번만 들어간다. */
@@ -167,6 +173,7 @@ export function importWorkout(prev: GameState, world: DayWorld, w: Workout): { s
       report.battles.push(r);
       if (r.win) {
         s.today.bugDone = true;
+        s.dex.bug++;
         give(zoneOf(world.bug.pos), 2);
         report.xp += CONFIG.xp.bug;
       }
@@ -176,6 +183,7 @@ export function importWorkout(prev: GameState, world: DayWorld, w: Workout): { s
       report.battles.push(r);
       if (r.win) {
         s.hidden = null;
+        s.dex.hidden++;
         give('gold', 2);
         give('silver', 1);
         report.xp += CONFIG.xp.hidden;
@@ -193,6 +201,7 @@ export function importWorkout(prev: GameState, world: DayWorld, w: Workout): { s
       report.support = { dmg, killed };
       if (killed) {
         s.hidden = null;
+        s.dex.hidden++;
         give('gold', 1);
       }
     }
@@ -205,7 +214,7 @@ export function importWorkout(prev: GameState, world: DayWorld, w: Workout): { s
   report.level = s.avatar.level;
   report.questGold = checkCrewQuest(s);
   s.feed = `${w.label} 기록을 반영했습니다.`;
-  return { state: s, report };
+  return { state: seal(prev, s), report };
 }
 
 /* ---------- 캐릭터 탭의 행동 ---------- */
@@ -238,7 +247,7 @@ export function exchangeWhite(prev: GameState, to: YarnColor): GameState {
   s.yarn.white -= CONFIG.white.exchangeRate;
   s.yarn[to]++;
   s.feed = `흰 실 ${CONFIG.white.exchangeRate}개를 ${YARN[to].name} 1개로 바꿨습니다.`;
-  return s;
+  return seal(prev, s);
 }
 
 /* ---------- 매일 퀘스트 3개: 걸음 수, 찜하기, 응원 ---------- */
@@ -248,7 +257,7 @@ export function completeWalk(prev: GameState, steps: number): GameState {
   s.quests.walkDone = true;
   s.yarn.white++;
   s.feed = `${steps.toLocaleString()}보 산책. 펫이 흰 실 1개를 물어왔습니다.`;
-  return s;
+  return seal(prev, s);
 }
 export function setPin(prev: GameState, corridorId: string | null): GameState {
   if (prev.quests.pinDone || (corridorId !== null && !corridorById(corridorId))) return prev;
@@ -257,6 +266,29 @@ export function setPin(prev: GameState, corridorId: string | null): GameState {
 export function cheer(prev: GameState, mateName: string): GameState {
   if (prev.quests.cheered) return prev;
   return { ...prev, quests: { ...prev.quests, cheered: true }, feed: `${mateName}에게 응원을 보냈습니다.` };
+}
+
+/** 오늘 끝낸 매일 퀘스트 수 (0~3) */
+export const questStars = (s: GameState) => Number(s.quests.walkDone) + Number(s.quests.pinDone) + Number(s.quests.cheered);
+const BOX_COLORS: YarnColor[] = ['blue', 'green', 'pink', 'orange'];
+/**
+ * 오늘의 상자. 매일 퀘스트를 boxNeed 개 하면 하루 한 번 열 수 있다.
+ * 색 실 1개가 나오고, 낮은 확률로 금실이 대신 나온다. 3개를 다 했으면 흰 실 1개가 덤으로 붙는다.
+ */
+export function openDailyBox(prev: GameState, rand: Rand): { state: GameState; got: Partial<Record<YarnColor, number>> | null } {
+  if (prev.today.boxOpened || questStars(prev) < CONFIG.quest.boxNeed) return { state: prev, got: null };
+  const s = clone(prev);
+  s.today.boxOpened = true;
+  const roll = rand();
+  const color: YarnColor = roll < CONFIG.quest.boxGoldChance ? 'gold' : BOX_COLORS[Math.floor(rand() * BOX_COLORS.length)];
+  const got: Partial<Record<YarnColor, number>> = { [color]: 1 };
+  s.yarn[color]++;
+  if (questStars(s) >= 3) {
+    s.yarn.white++;
+    got.white = 1;
+  }
+  s.feed = `오늘의 상자에서 ${YARN[color].name} 1개가 나왔습니다.`;
+  return { state: seal(prev, s), got };
 }
 
 /* ---------- 실시간 탐험 ---------- */
@@ -271,6 +303,7 @@ function settleBattle(s: GameState, world: DayWorld, r: BattleResult): void {
   if (m.hidden) {
     if (r.win) {
       s.hidden = null;
+      s.dex.hidden++;
       s.yarn.gold += 2;
       s.yarn.silver += 1;
       addXp(s.avatar, CONFIG.xp.hidden);
@@ -279,6 +312,7 @@ function settleBattle(s: GameState, world: DayWorld, r: BattleResult): void {
     }
   } else if (r.win) {
     s.today.bugDone = true;
+    s.dex.bug++;
     s.yarn[zoneOf(world.bug.pos)] += 2;
     addXp(s.avatar, CONFIG.xp.bug);
   }
@@ -335,7 +369,7 @@ export function liveTick(prev: GameState, world: DayWorld, pos: LatLng, speedKmh
   if (events.length === 0) return { state: prev, events };
   const last = events[events.length - 1];
   s.feed = last.t === 'lint' ? (last.white ? `실밥 ${L.perWhite}개가 모여 흰 실 ${last.white}개가 됐습니다.` : `실밥을 주웠습니다. ${s.lint}/${L.perWhite}`) : last.t === 'yarn' ? `${YARN[last.color].name} ${last.n}개를 주웠습니다.` : last.t === 'reveal' ? '히든 몬스터의 정확한 위치를 찾았습니다. 달려서 잡을 수 있습니다.' : last.result.win ? `${last.result.monster.name} 처치.` : `${last.result.monster.name}: ${last.result.reason}. 체력 ${last.result.hpLeft} 남음.`;
-  return { state: s, events };
+  return { state: seal(prev, s), events };
 }
 
 /** 걷는 중에 탭해서 줍기. 하루 개수 제한이 있고 금실·은실은 못 줍는다. */
@@ -348,7 +382,7 @@ export function liveTapYarn(prev: GameState, world: DayWorld, pos: LatLng, yarnI
   s.today.walkPicks++;
   s.yarn[y.color]++;
   s.feed = `${YARN[y.color].name} 1개를 주웠습니다. 오늘 산책 줍기 ${s.today.walkPicks}/${CONFIG.live.walkCap}.`;
-  return s;
+  return seal(prev, s);
 }
 
 /** 걷는 중에 좀벌레와 싸우기. 쌓아둔 타수를 쓴다. 히든 몬스터는 달려야 잡는다. */
@@ -360,7 +394,7 @@ export function liveFightBug(prev: GameState, world: DayWorld, pos: LatLng): { s
   settleBattle(s, world, r);
   s.today.liveFought = s.today.liveFought.filter((id) => id !== world.bug.id || r.win);
   s.feed = r.win ? '좀벌레 처치.' : `좀벌레: ${r.reason}.`;
-  return { state: s, result: r };
+  return { state: seal(prev, s), result: r };
 }
 
 /** 지금 위치에서 탭할 수 있는 것들 */

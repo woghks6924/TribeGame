@@ -1,10 +1,12 @@
-import { Canvas, useFrame } from '../three/fiber';
+import { useFrame } from '../three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { Modal, Text, View } from 'react-native';
 import type { Group } from 'three';
 import type { BattleResult, Pet } from '../game';
-import { Avatar, Floor, Lights, MonsterModel, PetModel } from '../three/Models';
+import { Avatar, Lights, MonsterModel, PetModel, Shadow } from '../three/Models';
+import { Stage } from './Stage';
+import { UI } from './images';
 import { Bar, Btn, KV, s } from './bits';
 import { C } from './theme';
 
@@ -27,9 +29,9 @@ function Scene({ pulse, pet, hidden, beaten }: { pulse: RefObject<Pulse>; pet: P
   return (
     <>
       <Lights />
-      <Floor />
       <group position={[-1.3, 0, 0]} rotation={[0, 1.1, 0]}>
-        <Avatar groupRef={av} />
+        <Shadow />
+        <Avatar groupRef={av} motion={beaten ? 'win' : 'idle'} />
       </group>
       {pet ? (
         <group position={[-1.9, 0, 0.8]} rotation={[0, 1.2, 0]}>
@@ -92,11 +94,9 @@ export function BattleModal({ battle, pet, workoutLabel, onDone }: { battle: Bat
             {battle.monster.hidden ? '히든 몬스터 등장: ' : '몬스터 등장: '}
             {battle.monster.name}
           </Text>
-          <View style={{ height: 200, borderRadius: 10, overflow: 'hidden', backgroundColor: '#D2D8DD' }}>
-            <Canvas camera={{ position: [0, 2.3, 6.6], fov: 32 }} onCreated={({ camera }) => camera.lookAt(0, 0.8, 0)}>
-              <Scene pulse={pulse} pet={pet} hidden={battle.monster.hidden} beaten={finished && battle.win} />
-            </Canvas>
-          </View>
+          <Stage image={UI.soft} height={220} eye={[0, 2.0, 6.6]} look={0.85}>
+            <Scene pulse={pulse} pet={pet} hidden={battle.monster.hidden} beaten={finished && battle.win} />
+          </Stage>
           <View style={s.row}>
             <Text style={{ fontSize: 13, color: C.ink }}>{battle.monster.name}</Text>
             <View style={{ flex: 1 }}>
@@ -106,7 +106,7 @@ export function BattleModal({ battle, pet, workoutLabel, onDone }: { battle: Bat
               {hp}/{battle.monster.maxHp}
             </Text>
           </View>
-          <KV k="내 기력" v={'●'.repeat(hearts) + '○'.repeat(3 - hearts)} />
+          <KV k="내 기력" v={'♥'.repeat(hearts) + '♡'.repeat(3 - hearts)} />
           <View style={{ minHeight: 84, gap: 2 }}>
             {lines.slice(-4).map((l, i, a) => (
               <Text key={`${i}-${l}`} style={{ fontSize: 13, color: C.ink, fontWeight: i === a.length - 1 ? '700' : '400' }}>
@@ -119,7 +119,7 @@ export function BattleModal({ battle, pet, workoutLabel, onDone }: { battle: Bat
               <Btn ghost label="건너뛰기" disabled={finished} onPress={() => setStep(total)} />
             </View>
             <View style={{ flex: 1 }}>
-              <Btn label="확인" disabled={!finished} onPress={onDone} />
+              <Btn tone={battle.win ? 'gold' : 'blue'} label="확인" disabled={!finished} onPress={onDone} />
             </View>
           </View>
         </View>

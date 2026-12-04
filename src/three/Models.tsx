@@ -32,6 +32,15 @@ export function Lights() {
     </>
   );
 }
+/** 발밑의 부드러운 그림자. 배경 그림 위에 세울 때 바닥 대신 쓴다. */
+export function Shadow({ r = 0.6 }: { r?: number }) {
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
+      <circleGeometry args={[r, 32]} />
+      <meshBasicMaterial color="#3A2E1A" transparent opacity={0.18} depthWrite={false} />
+    </mesh>
+  );
+}
 export function Floor() {
   return (
     <mesh position={[0, -0.03, 0]}>

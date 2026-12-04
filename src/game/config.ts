@@ -14,7 +14,8 @@ export const CONFIG = {
   battle: { hearts: 3, counterEvery: 2, maxBlocks: 3, streakPerBlock: 2, bugHp: 4, hiddenBaseHp: 12, hiddenHpPerLevel: 2, hiddenDays: 3, hiddenChance: 0.4 },
   white: { kmPerYarn: 2, minPerYarnOther: 30, exchangeRate: 2 },
   pet: { maxLevel: 3, levelCost: 4 },
-  quest: { walkSteps: 3000, crewKm: 80 },
+  /** boxNeed: 매일 퀘스트 3개 중 이만큼 하면 오늘의 상자가 열린다. boxGoldChance: 상자에서 금실이 나올 확률 */
+  quest: { walkSteps: 3000, crewKm: 80, boxNeed: 2, boxGoldChance: 0.1 },
   crew: { size: 5, mateRate: 0.5, seasonPetWins: 2 },
   /** 실시간 탐험. 걷는 속도는 탭, 달리는 속도는 자동, 그보다 빠르면 멈춤 */
   live: { tapRadiusM: 50, revealRadiusM: 150, walkCap: 5, runMinKmh: 6, maxKmh: 20, storedHitsCap: 20 },
@@ -43,6 +44,17 @@ export const PETS: Record<PetType, { name: string; cost: Partial<Yarn> | null; m
   haechi: { name: '해치', cost: null, main: 'gold', ability: '시즌 한정. 범위가 조금 넓어지고 한 타 피해 +1' },
 };
 export const PET_TYPES = Object.keys(PETS) as PetType[];
+
+/** 펫 등급. 능력에는 영향이 없고 얻기 어려운 정도를 보여준다(카드 테두리, 도감). */
+export type Rarity = 'common' | 'rare' | 'epic' | 'legend' | 'limited';
+export const PET_RARITY: Record<PetType, Rarity> = { shiba: 'common', otter: 'rare', squirrel: 'rare', tiger: 'epic', dragon: 'legend', haechi: 'limited' };
+export const RARITY: Record<Rarity, { name: string; hex: string }> = {
+  common: { name: '일반', hex: '#8E9AAB' },
+  rare: { name: '희귀', hex: '#3E9B6B' },
+  epic: { name: '영웅', hex: '#8A5BD6' },
+  legend: { name: '전설', hex: '#E0A21B' },
+  limited: { name: '한정', hex: '#E0607E' },
+};
 
 export const THEMES: Record<ThemeId, { name: string; desc: string; unit: string; keyring: string }> = {
   dist: { name: '인당 평균 거리', desc: '러닝 거리 합계를 인원수로 나눕니다. 트레드밀도 인정합니다.', unit: 'km', keyring: '거리 키링' },

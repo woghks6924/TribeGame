@@ -82,7 +82,9 @@ export type GameState = {
   /** 흰 실이 되기 전까지 모인 실밥 수 */
   lint: number;
   /** routes: 오늘 뜬 길의 수. knitRoutes의 마지막 N개가 오늘 것이다. */
-  today: { collected: string[]; imported: string[]; bugDone: boolean; didWorkout: boolean; routes: number; walkPicks: number; liveFought: string[]; lint: number };
+  today: { collected: string[]; imported: string[]; bugDone: boolean; didWorkout: boolean; routes: number; walkPicks: number; liveFought: string[]; lint: number; boxOpened: boolean };
+  /** 도감: 한 번이라도 얻은 실 색, 잡은 몬스터 수 */
+  dex: { yarn: YarnColor[]; bug: number; hidden: number };
   quests: { walkDone: boolean; pin: string | null; pinDone: boolean; cheered: boolean; cheersReceived: number };
   week: Week;
   feed: string;

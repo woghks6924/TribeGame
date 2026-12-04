@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import CharacterScreen from '../src/app/character';
 import CrewScreen from '../src/app/crew';
+import DexScreen from '../src/app/dex';
+import ShopScreen from '../src/app/shop';
+import { ICON } from '../src/ui/images';
 import MapScreen from '../src/app/index';
 import { useStore } from '../src/state/store';
 import { C } from '../src/ui/theme';
@@ -14,9 +17,11 @@ import { C } from '../src/ui/theme';
  * 지도는 src/ui/GameMap.web.tsx, 3D는 src/three/fiber.web.ts 가 대신 쓰인다.
  */
 const TABS = [
-  { key: 'map', title: '지도', Screen: MapScreen },
-  { key: 'character', title: '캐릭터', Screen: CharacterScreen },
-  { key: 'crew', title: '크루', Screen: CrewScreen },
+  { key: 'map', title: '탐험', icon: 'map', Screen: MapScreen },
+  { key: 'character', title: '캐릭터', icon: 'figure', Screen: CharacterScreen },
+  { key: 'shop', title: '뜨개방', icon: 'shop', Screen: ShopScreen },
+  { key: 'dex', title: '도감', icon: 'paw', Screen: DexScreen },
+  { key: 'crew', title: '크루', icon: 'flag', Screen: CrewScreen },
 ] as const;
 
 function WebApp() {
@@ -31,10 +36,13 @@ function WebApp() {
           <View style={{ flex: 1 }}>
             <Screen />
           </View>
-          <View style={{ flexDirection: 'row', backgroundColor: C.panel, borderTopWidth: 1, borderTopColor: C.line }}>
+          <View style={{ flexDirection: 'row', backgroundColor: C.panel, borderTopWidth: 3, borderTopColor: C.line }}>
             {TABS.map((t, i) => (
-              <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: tab === i }} onPress={() => setTab(i)} style={{ flex: 1, alignItems: 'center', paddingVertical: 14, borderTopWidth: 2, borderTopColor: tab === i ? C.accent : 'transparent' }}>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: tab === i ? C.accent : C.mute }}>{t.title}</Text>
+              <Pressable key={t.key} accessibilityRole="button" accessibilityLabel={`${t.title} 탭`} onPress={() => setTab(i)} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingTop: 6, paddingBottom: 10, height: 68 }}>
+                <View pointerEvents="none">
+                  <Image source={ICON[t.icon]} style={{ width: tab === i ? 34 : 28, height: tab === i ? 34 : 28, opacity: tab === i ? 1 : 0.55 }} />
+                </View>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: tab === i ? C.accent : C.mute }}>{t.title}</Text>
               </Pressable>
             ))}
           </View>
