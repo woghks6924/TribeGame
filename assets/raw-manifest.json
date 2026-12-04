@@ -1,5 +1,5 @@
 {
- "about": "힉스필드에서 뽑은 원본 이미지(assets/raw, 저장소에 안 올라감)가 각각 무엇인지. scripts/assets/meshy.mjs 와 icons.mjs 가 읽는다. 파일 이름은 힉스필드가 붙인 그대로다. kind=portrait 는 2D 초상화만 만든다(3D 는 이미 있음).",
+ "about": "힉스필드에서 뽑은 원본 이미지(assets/raw, 저장소에 안 올라감)가 각각 무엇인지. scripts/assets/meshy.mjs 와 icons.mjs 가 읽는다. 파일 이름은 힉스필드가 붙인 그대로다. kind=portrait 는 2D 초상화만 만든다(3D 는 이미 있음). kind=furniture 는 방 가구·신발(assets/room), kind=room 은 방 배경.",
  "items": [
   {
    "file": "characters/hf_20261204_041420_c8b2c3f8-91ae-4770-9879-339e4cf31b6c.png",
@@ -330,6 +330,121 @@
    "file": "set2/prop_tree_round.png",
    "id": "tree_round",
    "kind": "prop"
+  },
+  {
+   "file": "room/bed_basic.png",
+   "id": "bed_basic",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/bed_beanbag.png",
+   "id": "bed_beanbag",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/bed_bunk.png",
+   "id": "bed_bunk",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/bed_hammock.png",
+   "id": "bed_hammock",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/bed_sofa.png",
+   "id": "bed_sofa",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/bg_room.png",
+   "id": "bg_room",
+   "kind": "room"
+  },
+  {
+   "file": "room/desk_basic.png",
+   "id": "desk_basic",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/desk_console.png",
+   "id": "desk_console",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/desk_knit.png",
+   "id": "desk_knit",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/desk_vanity.png",
+   "id": "desk_vanity",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/light_neon.png",
+   "id": "light_neon",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/light_stand.png",
+   "id": "light_stand",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/plant_cactus.png",
+   "id": "plant_cactus",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/room_shoerack.png",
+   "id": "room_shoerack",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/room_trophy.png",
+   "id": "room_trophy",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/rug_track.png",
+   "id": "rug_track",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/rug_yoga.png",
+   "id": "rug_yoga",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/shoe_black.png",
+   "id": "shoe_black",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/shoe_gold.png",
+   "id": "shoe_gold",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/shoe_green.png",
+   "id": "shoe_green",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/shoe_pink.png",
+   "id": "shoe_pink",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/wall_medals.png",
+   "id": "wall_medals",
+   "kind": "furniture"
+  },
+  {
+   "file": "room/wall_window.png",
+   "id": "wall_window",
+   "kind": "furniture"
   }
  ],
  "skipped": [

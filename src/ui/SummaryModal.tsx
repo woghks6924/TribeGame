@@ -10,7 +10,7 @@ const TIER_NOTE: Record<RunReport['tier'], string> = {
   other: '다른 운동: 시간으로 환산하고 흰 실을 받습니다.',
 };
 
-export function SummaryModal({ report, onClose }: { report: RunReport | null; onClose: () => void }) {
+export function SummaryModal({ report, onClose, onCard }: { report: RunReport | null; onClose: () => void; onCard?: () => void }) {
   if (!report) return null;
   const w = report.workout;
   const colors = Object.keys(report.yarn) as YarnColor[];
@@ -45,7 +45,16 @@ export function SummaryModal({ report, onClose }: { report: RunReport | null; on
             <KV k="연속" v={`${report.streak}일`} />
             {report.questGold ? <KV k="크루 퀘스트" v="달성. 금실 1" /> : null}
           </View>
-          <Btn tone="gold" label="받기" onPress={onClose} />
+          <View style={s.row}>
+            {onCard ? (
+              <View style={{ flex: 1 }}>
+                <Btn ghost label="인증 카드" onPress={onCard} />
+              </View>
+            ) : null}
+            <View style={{ flex: 1 }}>
+              <Btn tone="gold" label="받기" onPress={onClose} />
+            </View>
+          </View>
         </View>
       </View>
     </Modal>

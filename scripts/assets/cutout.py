@@ -16,7 +16,8 @@ only = set(sys.argv[1:])
 session = new_session('isnet-general-use')
 n = 0
 for item in manifest['items']:
-    if item['kind'] != 'icon' or (only and item['id'] not in only):
+    # 아이콘, 방 가구·배경, 인증 카드용 캐릭터 전신
+    if item['kind'] not in ('icon', 'furniture', 'room', 'character', 'portrait') or (only and item['id'] not in only):
         continue
     src = os.path.join(RAW, item['file'])
     out = os.path.join(RAW, '.cut', item['file'])
@@ -24,7 +25,11 @@ for item in manifest['items']:
         continue
     os.makedirs(os.path.dirname(out), exist_ok=True)
     im = Image.open(src).convert('RGB')
-    im.thumbnail((1024, 1024))
+    if item.get('watermark'):
+        # 오른쪽 아래 힉스필드 글자를 귀퉁이 색으로 덮는다
+        w, h = im.size
+        im.paste(im.getpixel((4, 4)), (int(w * 0.64), int(h * 0.92), w, h))
+    im.thumbnail((1280, 1280))
     cut = remove(im, session=session)
     # 희미한 그림자 찌꺼기는 버린다
     a = cut.getchannel('A').point(lambda v: 0 if v < 24 else v)

@@ -45,6 +45,7 @@ assets/models/    앱에 묶는 3D 모델. scripts/assets/meshy.mjs 가 Meshy AP
 assets/icons, ui, portraits/  2D. scripts/assets/icons.mjs 가 assets/raw(저장소 밖) 원본에서 만든다
 scripts/assets/   에셋 자동화. 원본 목록은 assets/raw-manifest.json
 src/ui/           공용 UI. bits.tsx(버튼·카드·아이콘 수량·리본), images.ts(그림 목록), Stage.tsx(배경 그림 위 3D 무대), 전투·요약 모달
+                  Room.tsx(내 방·신발장), Gacha.tsx(매일 뽑기), ShareCard.tsx(인증 카드 4종), MiniGame·EndlessRun(미니게임)
 src/app/          화면 (Expo Router) 5탭: 탐험(index), 캐릭터, 뜨개방(shop), 도감(dex), 크루
 src/assets-spec/  에셋 교체 규격 (docs/ASSET_SPEC.md 와 짝)
 web-preview/      웹 미리보기 전용 시작점과 묶기 스크립트. 아이폰 앱은 쓰지 않는다.
@@ -87,5 +88,5 @@ npm run web-preview   # 폰 브라우저용 미리보기 묶기 → web-preview/
 3. GPX 파일 가져오기 (가민 등 건강 앱에 경로가 안 넘어오는 기기용).
 4. 서버(Supabase): 가입·크루 관리는 됐다(`docs/SERVER.md`). 다음은 크루원 기록 올리기와 대항전 매칭. `crew.ts` 의 `simulateOthersDay` 를 실제 데이터로 바꾼다.
 5. 서울 지형: `node scripts/osm/seoul.mjs` 로 서울 전체를 굽고 Supabase 에 올린 뒤 `.env.local` 에 주소를 넣는다. 앱 안 OSM 출처 표기, 트랙 전용 실. `docs/MAP_DATA.md`.
-6. 스토리 공유 카드.
+6. 인증 카드·내 방·신발장·매일 뽑기는 들어갔다(설계 `docs/DESIGN_ROOM_CARD.md`). 카드 저장·공유는 아이폰에서 확인 전이다. 남은 것: 침대·책상을 누르면 눕고 앉기(sit·sleep 동작이 모델에 들어간 뒤), 뜨개방 기본 가구 판매, 가구 추가.
 7. 에셋: 3D 는 다 들어갔다(`docs/ASSET_SPEC.md`). **아이폰에서 GLB 로딩과 투명 3D 무대(Stage)는 아직 확인 전이다.** 다음은 나무 모델, 장비 아이템(신발·모자), 3D 세계의 색을 UI 톤에 맞추기.

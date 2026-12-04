@@ -86,6 +86,14 @@ export type GameState = {
   lint: number;
   /** routes: 오늘 뜬 길의 수. knitRoutes의 마지막 N개가 오늘 것이다. */
   today: { collected: string[]; imported: string[]; bugDone: boolean; didWorkout: boolean; routes: number; walkPicks: number; liveFought: string[]; lint: number; boxOpened: boolean; shelters: string[] };
+  /** 내 방: 가진 가구와 자리마다 놓은 가구 */
+  room: { owned: string[]; placed: Partial<Record<string, string>> };
+  shoes: { owned: string[]; wearing: string | null };
+  /** 뽑기권과 뽑기 기록(freeDay: 무료 뽑기를 쓴 날, sinceLegend: 전설 없이 뽑은 횟수) */
+  tickets: number;
+  gacha: { freeDay: number; sinceLegend: number };
+  /** 브랜드 제안 때 쓸 숫자 */
+  stats: { cards: number };
   /** 미니게임 입장에 쓰는 번개. 운동 기록을 반영하면 생긴다. */
   energy: number;
   /** 미니게임 진행: 다음에 도전할 스테이지 */

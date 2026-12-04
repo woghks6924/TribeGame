@@ -54,6 +54,15 @@ async function cutout(file, watermark = false) {
   return sharp(data, { raw: { width: w, height: h, channels: 3 } }).joinChannel(soft, { raw: { width: w, height: h, channels: 1 } }).png();
 }
 
+/** AI 로 배경을 지운 그림(.cut)을 잘라 긴 변 size 로 줄인다. 방 가구·방 배경·인증 카드용 캐릭터. */
+async function cutTo(src, out, size) {
+  const ai = src.replace(`${RAW}/`, `${RAW}/.cut/`);
+  if (!existsSync(ai)) return false;
+  const trimmed = await sharp(ai).ensureAlpha().trim({ threshold: 1 }).toBuffer();
+  await sharp(trimmed).resize(size, size, { fit: 'inside' }).png({ compressionLevel: 9, palette: true, quality: 90 }).toFile(out);
+  return true;
+}
+
 async function icon(src, out, watermark = false) {
   // cutout.py(AI 배경 지우기) 결과가 있으면 그것을 쓴다.
   const ai = src.replace(`${RAW}/`, `${RAW}/.cut/`);
@@ -142,6 +151,8 @@ const manifest = JSON.parse(readFileSync('assets/raw-manifest.json', 'utf8'));
 mkdirSync('assets/icons', { recursive: true });
 mkdirSync('assets/ui/kit', { recursive: true });
 mkdirSync('assets/portraits', { recursive: true });
+mkdirSync('assets/room', { recursive: true });
+mkdirSync('assets/cards', { recursive: true });
 const PORTRAIT = { character: 'char', portrait: 'char', pet: 'pet', monster: 'monster' };
 const BUST = new Set(['character', 'portrait']);
 let done = 0;
@@ -151,7 +162,12 @@ for (const item of manifest.items) {
   if (item.kind === 'icon') {
     await icon(src, `assets/icons/${item.id}.png`);
     done++;
+  } else if (item.kind === 'furniture') {
+    if (await cutTo(src, `assets/room/${item.id}.png`, 420)) done++;
+  } else if (item.kind === 'room') {
+    if (await cutTo(src, 'assets/room/room.png', 1100)) done++;
   } else if (PORTRAIT[item.kind]) {
+    if (BUST.has(item.kind)) await cutTo(src, `assets/cards/char_${item.id}.png`, 900);
     await portrait(src, `assets/portraits/${PORTRAIT[item.kind]}_${item.id}.jpg`, BUST.has(item.kind), item.watermark);
     done++;
   } else if (item.kind === 'ui' && item.id === 'ui_kit') {

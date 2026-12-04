@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, sheltersAround, visitShelter, endlessFinish, endlessGap, endlessLint, endlessSpeed, applyGate, miniFinish, miniRun, miniStage, miniStart, miniStartCount, miniWin, openDailyBox, questStars, SAMPLE_RUNS, addTile, hasTile, tilesVersion, allTiles, isWater, mapZoneAt, zoneOf, lintAround, liveFightBug, liveModeOf, liveTapYarn, liveTick, cheer, completeWalk, creditOf, exchangeWhite, genDay, importWorkout, initialState, knitPet, seeded, setPin, simulateBattle, startDay, teamScore, tierOf } from '..';
+import { CONFIG, FURNITURE, GACHA, SHOES, drawGacha, gachaFree, placeFurniture, wearShoe, sheltersAround, visitShelter, endlessFinish, endlessGap, endlessLint, endlessSpeed, applyGate, miniFinish, miniRun, miniStage, miniStart, miniStartCount, miniWin, openDailyBox, questStars, SAMPLE_RUNS, addTile, hasTile, tilesVersion, allTiles, isWater, mapZoneAt, zoneOf, lintAround, liveFightBug, liveModeOf, liveTapYarn, liveTick, cheer, completeWalk, creditOf, exchangeWhite, genDay, importWorkout, initialState, knitPet, seeded, setPin, simulateBattle, startDay, teamScore, tierOf } from '..';
 import type { MiniStage } from '..';
 import { lineLengthM } from '../geo';
 import type { Monster, Workout } from '../types';
@@ -377,5 +377,68 @@ describe('장소별 몬스터', () => {
       if (want[z]) expect(bug.kind).toBe(want[z]);
       expect(bug.name).toBe(CONFIG.monsters[bug.kind as keyof typeof CONFIG.monsters].name);
     }
+  });
+});
+
+describe('내 방과 뽑기', () => {
+  it('하루 한 번은 무료, 그다음은 뽑기권을 쓴다', () => {
+    let s = initialState(5, seeded(1));
+    expect(gachaFree(s)).toBe(true);
+    const a = drawGacha(s, seeded(3));
+    expect(a.result?.free).toBe(true);
+    expect(a.state.tickets).toBe(s.tickets);
+    const b = drawGacha(a.state, seeded(4));
+    expect(b.result?.free).toBe(false);
+    expect(b.state.tickets).toBe(s.tickets - 1);
+    s = { ...b.state, tickets: 0 };
+    expect(drawGacha(s, seeded(5)).result).toBeNull();
+    expect(gachaFree(startDay(s, 6, seeded(6)))).toBe(true);
+  });
+  it('이미 가진 것은 실밥으로 바뀌고, 새것은 내 것이 된다', () => {
+    let s = initialState(5, seeded(1));
+    s = { ...s, tickets: 400 };
+    const total = (x: typeof s) => x.lint + x.yarn.white * CONFIG.lint.perWhite;
+    let dups = 0;
+    const r = seeded(9);
+    for (let i = 0; i < 300; i++) {
+      const before = s;
+      const d = drawGacha(s, r);
+      s = d.state;
+      const res = d.result!;
+      const owned = res.kind === 'shoe' ? s.shoes.owned : s.room.owned;
+      expect(owned).toContain(res.id);
+      if (res.dup) {
+        dups++;
+        expect(total(s) - total(before)).toBe(GACHA.dupLint[res.rarity as keyof typeof GACHA.dupLint]);
+      }
+    }
+    expect(dups).toBeGreaterThan(200);
+    expect(new Set(s.room.owned).size).toBe(s.room.owned.length);
+    expect(s.room.owned.length).toBe(Object.keys(FURNITURE).length);
+    expect(s.shoes.owned.length).toBe(Object.keys(SHOES).length);
+  });
+  it('전설이 오래 안 나오면 반드시 나온다', () => {
+    let s = { ...initialState(5, seeded(1)), tickets: 100 };
+    const never = () => 0.999;
+    let got = -1;
+    for (let i = 1; i <= GACHA.pity && got < 0; i++) {
+      const d = drawGacha(s, never);
+      s = d.state;
+      if (d.result?.rarity === 'legend') got = i;
+    }
+    expect(got).toBe(GACHA.pity);
+  });
+  it('가구는 맞는 자리에만, 가진 것만 놓는다', () => {
+    let s = initialState(5, seeded(1));
+    expect(placeFurniture(s, 'desk', 'bed_basic')).toBe(s);
+    expect(placeFurniture(s, 'bed', 'bed_bunk')).toBe(s);
+    s = { ...s, room: { ...s.room, owned: [...s.room.owned, 'wall_medals'] } };
+    s = placeFurniture(s, 'wall', 'wall_medals');
+    expect(s.room.placed.wall).toBe('wall_medals');
+    s = placeFurniture(s, 'wall2', 'wall_medals');
+    expect(s.room.placed.wall).toBeUndefined();
+    expect(s.room.placed.wall2).toBe('wall_medals');
+    expect(placeFurniture(s, 'bed', null).room.placed.bed).toBeUndefined();
+    expect(wearShoe(s, 'shoe_gold')).toBe(s);
   });
 });

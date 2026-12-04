@@ -6,6 +6,7 @@ import { useStore } from '../state/store';
 import { Btn, Card, Cost, Frame, H, Pill, Ribbon, StatusHeader, Sub, YarnIcon, s } from '../ui/bits';
 import { PET_PORTRAIT, UI } from '../ui/images';
 import { C } from '../ui/theme';
+import { Gacha } from '../ui/Gacha';
 
 const EXCHANGE: YarnColor[] = ['blue', 'green', 'pink', 'orange'];
 
@@ -22,6 +23,8 @@ export default function ShopScreen() {
         <ImageBackground source={UI.shop} resizeMode="cover" style={st.banner} imageStyle={{ borderRadius: 19 }}>
           <Ribbon title="뜨개방" width={240} />
         </ImageBackground>
+
+        <Gacha />
 
         <View>
           <H>펫 뜨기</H>

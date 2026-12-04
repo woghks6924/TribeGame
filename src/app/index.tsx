@@ -12,6 +12,7 @@ import { useStore } from '../state/store';
 import { BattleModal } from '../ui/BattleModal';
 import { GameMap } from '../ui/GameMap';
 import { MiniGame } from '../ui/MiniGame';
+import { ShareCard } from '../ui/ShareCard';
 import { SummaryModal } from '../ui/SummaryModal';
 import { Bar, Btn, Card, H, Icon, Pill, RoundBtn, Stars, Sub, YarnCount, YarnIcon, s } from '../ui/bits';
 import { CHAR_PORTRAIT, ICON } from '../ui/images';
@@ -40,6 +41,7 @@ export default function MapScreen() {
   const [menu, setMenu] = useState(false);
   const [quest, setQuest] = useState(false);
   const [mini, setMini] = useState(false);
+  const [card, setCard] = useState<RunReport | null>(null);
   const [boxGot, setBoxGot] = useState<Partial<Yarn> | null>(null);
   const skin = useStore((st) => st.skin);
 
@@ -339,7 +341,15 @@ export default function MapScreen() {
       </Modal>
 
       <BattleModal battle={battle} pet={pet} workoutLabel={report?.workout.label ?? ''} onDone={() => setBattleIdx((i) => i + 1)} />
-      <SummaryModal report={battle ? null : report} onClose={() => setReport(null)} />
+      <SummaryModal
+        report={battle || card ? null : report}
+        onClose={() => setReport(null)}
+        onCard={() => {
+          setCard(report);
+          setReport(null);
+        }}
+      />
+      <ShareCard report={card} onClose={() => setCard(null)} />
       <MiniGame visible={mini} onClose={() => setMini(false)} />
       <BattleModal battle={liveBattle} pet={pet} workoutLabel="쌓아둔 타수" onDone={() => setLiveBattle(null)} />
     </SafeAreaView>

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { Vibration } from 'react-native';
-import { CONFIG, genDay, tilesVersion, importWorkout, initialState, liveFightBug, liveModeOf, liveTapYarn, liveTick, startDay, visitShelter } from '../game';
+import { CONFIG, genDay, tilesVersion, importWorkout, initialState, liveFightBug, liveModeOf, liveTapYarn, liveTick, startDay, visitShelter, freshRoom } from '../game';
 import type { BattleResult, DayWorld, GameState, LatLng, RunReport, Workout } from '../game';
 import { metersBetween, toXY } from '../game/geo';
 import type { Fix, LocationSource, Stop } from '../services/liveLocation';
@@ -143,15 +143,15 @@ export const useStore = create<Store>()(
     {
       name: 'tribe-race-v0',
       // 저장 모양이 바뀌면 숫자를 올린다. 그레이박스 단계에서는 옛 저장을 버리고 새로 시작한다.
-      version: 6,
-      // 4·5 → 6: 새 칸만 더한다(진행은 그대로). 그보다 옛 저장은 버리고 새로 시작한다.
+      version: 7,
+      // 4~6 → 7: 새 칸만 더한다(진행은 그대로). 그보다 옛 저장은 버리고 새로 시작한다.
       migrate: (old, from) => {
         const o = old as { game?: GameState; devOffset?: number; skin?: AvatarSkin } | undefined;
-        if ((from === 4 || from === 5) && o?.game) {
+        if (from >= 4 && from <= 6 && o?.game) {
           const g = o.game;
           return {
             ...o,
-            game: { ...g, energy: g.energy ?? CONFIG.mini.startEnergy, mini: g.mini ?? { stage: 1 }, today: { ...g.today, shelters: g.today.shelters ?? [] }, dex: { ...g.dex, kinds: g.dex.kinds ?? [] } },
+            game: { ...freshRoom(), ...g, energy: g.energy ?? CONFIG.mini.startEnergy, mini: g.mini ?? { stage: 1 }, today: { ...g.today, shelters: g.today.shelters ?? [] }, dex: { ...g.dex, kinds: g.dex.kinds ?? [] } },
           };
         }
         return { game: initialState(realDay(), Math.random), devOffset: 0 };

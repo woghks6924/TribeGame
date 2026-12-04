@@ -5,7 +5,7 @@ import { CONFIG, PETS, PET_RARITY, RARITY, THEMES, activePet, canPay, hitDamage,
 import type { ThemeId } from '../game';
 import { useStore } from '../state/store';
 import { Avatar, Lights, PetModel, Shadow, Turntable } from '../three/Models';
-import { Stage } from '../ui/Stage';
+import { Room, ShoeRack } from '../ui/Room';
 import { Btn, Card, Cost, Frame, H, Icon, Pill, Ribbon, StatusHeader, Sub, s } from '../ui/bits';
 import { CHAR_PORTRAIT, EQUIP_ICON, KEYRING_ICON, PET_PORTRAIT, UI } from '../ui/images';
 import type { IconName } from '../ui/images';
@@ -25,32 +25,7 @@ export default function CharacterScreen() {
     <SafeAreaView style={st.screen} edges={['top']}>
       <StatusHeader />
       <ScrollView contentContainerStyle={st.body}>
-        <Stage
-          image={UI.showcase}
-          height={400}
-          eye={[0, 1.7, 6.2]}
-          look={1.35}
-          overlay={
-            <View style={st.over} pointerEvents="none">
-              <Ribbon title={`${skinName} 러너`} />
-              <View style={st.power}>
-                <Icon name="fist" size={26} />
-                <Text style={st.powerText}>한 타 {hitDamage(g.avatar.level, pet)}</Text>
-              </View>
-            </View>
-          }>
-          <Lights />
-          <Turntable>
-            <Shadow />
-            <Avatar keyring={g.keyrings.length > 0} />
-            {pet ? (
-              <group position={[1.0, 0, 0.35]} rotation={[0, -0.5, 0]}>
-                <Shadow r={0.4} />
-                <PetModel type={pet.type} />
-              </group>
-            ) : null}
-          </Turntable>
-        </Stage>
+        <Room title={`${skinName} 러너의 방`} />
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.skins}>
           {AVATAR_SKINS.map((k) => {
@@ -97,7 +72,6 @@ export default function CharacterScreen() {
             )}
             {(
               [
-                ['shoes', '러닝화'],
                 ['headband', '헤어밴드'],
                 ['backpack', '배낭'],
               ] as const
@@ -109,6 +83,10 @@ export default function CharacterScreen() {
               </View>
             ))}
           </View>
+        </Card>
+
+        <Card>
+          <ShoeRack />
         </Card>
 
         <H>내 펫</H>

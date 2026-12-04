@@ -80,6 +80,59 @@ export const RARITY: Record<Rarity, { name: string; hex: string }> = {
   limited: { name: '한정', hex: '#E0607E' },
 };
 
+/**
+ * 내 방. 가구와 신발은 능력이 없고 모으고 보여주는 물건이다(docs/DESIGN_ROOM_CARD.md).
+ * slot: 놓이는 자리 종류. wall 은 벽 두 자리(wall, wall2)에 놓을 수 있다.
+ */
+export type FurnitureSlot = 'bed' | 'desk' | 'rug' | 'light' | 'plant' | 'wall';
+export type RoomSpot = 'bed' | 'desk' | 'rug' | 'light' | 'plant' | 'wall' | 'wall2';
+export const ROOM_SPOTS: { spot: RoomSpot; slot: FurnitureSlot; name: string }[] = [
+  { spot: 'bed', slot: 'bed', name: '침대 자리' },
+  { spot: 'desk', slot: 'desk', name: '책상 자리' },
+  { spot: 'rug', slot: 'rug', name: '러그 자리' },
+  { spot: 'light', slot: 'light', name: '조명 자리' },
+  { spot: 'plant', slot: 'plant', name: '식물 자리' },
+  { spot: 'wall', slot: 'wall', name: '벽 1' },
+  { spot: 'wall2', slot: 'wall', name: '벽 2' },
+];
+export const FURNITURE = {
+  bed_basic: { name: '기본 침대', slot: 'bed', rarity: 'common' },
+  bed_sofa: { name: '2인 소파', slot: 'bed', rarity: 'rare' },
+  bed_beanbag: { name: '빈백', slot: 'bed', rarity: 'rare' },
+  bed_hammock: { name: '해먹', slot: 'bed', rarity: 'epic' },
+  bed_bunk: { name: '이층 침대', slot: 'bed', rarity: 'legend' },
+  desk_basic: { name: '책상', slot: 'desk', rarity: 'common' },
+  desk_vanity: { name: '화장대', slot: 'desk', rarity: 'rare' },
+  desk_console: { name: '게임기 선반', slot: 'desk', rarity: 'epic' },
+  desk_knit: { name: '뜨개 탁자', slot: 'desk', rarity: 'epic' },
+  rug_yoga: { name: '요가 매트', slot: 'rug', rarity: 'common' },
+  rug_track: { name: '트랙 러그', slot: 'rug', rarity: 'rare' },
+  light_stand: { name: '스탠드', slot: 'light', rarity: 'common' },
+  light_neon: { name: '번개 네온', slot: 'light', rarity: 'epic' },
+  plant_cactus: { name: '선인장', slot: 'plant', rarity: 'common' },
+  wall_window: { name: '파란 창문', slot: 'wall', rarity: 'rare' },
+  wall_medals: { name: '메달 걸이', slot: 'wall', rarity: 'epic' },
+} as const satisfies Record<string, { name: string; slot: FurnitureSlot; rarity: Rarity }>;
+export type FurnitureId = keyof typeof FURNITURE;
+export const SHOES = {
+  shoe_cream: { name: '크림 러닝화', rarity: 'common' },
+  shoe_green: { name: '세이지 러닝화', rarity: 'common' },
+  shoe_black: { name: '차콜 러닝화', rarity: 'common' },
+  shoe_pink: { name: '핑크 러닝화', rarity: 'rare' },
+  shoe_gold: { name: '골드 러닝화', rarity: 'legend' },
+} as const satisfies Record<string, { name: string; rarity: Rarity; sponsor?: string }>;
+export type ShoeId = keyof typeof SHOES;
+/**
+ * 매일 뽑기. 하루 한 번 무료, 그 밖에는 뽑기권. 확률은 화면에 그대로 보여준다.
+ * pity: 이만큼 뽑는 동안 전설이 안 나왔으면 다음은 전설. dupLint: 이미 가진 것이 나오면 받는 실밥.
+ */
+export const GACHA = {
+  rates: { common: 0.6, rare: 0.28, epic: 0.1, legend: 0.02 },
+  pity: 50,
+  dupLint: { common: 2, rare: 5, epic: 10, legend: 20 },
+  tickets: { boxThreeStars: 1, endlessRecord: 1, weeklyWin: 3 },
+} as const;
+
 export const THEMES: Record<ThemeId, { name: string; desc: string; unit: string; keyring: string }> = {
   dist: { name: '인당 평균 거리', desc: '러닝 거리 합계를 인원수로 나눕니다. 트레드밀도 인정합니다.', unit: 'km', keyring: '거리 키링' },
   part: { name: '참여율', desc: '어떤 운동이든 한 번 할 때마다 1회입니다.', unit: '회', keyring: '개근 키링' },

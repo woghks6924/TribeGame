@@ -57,6 +57,37 @@ import bgShowcase from '../../assets/ui/bg_showcase.jpg';
 import bgSoft from '../../assets/ui/bg_soft.jpg';
 import kitRibbon from '../../assets/ui/kit/6.png';
 
+import r_bed_basic from '../../assets/room/bed_basic.png';
+import r_bed_beanbag from '../../assets/room/bed_beanbag.png';
+import r_bed_bunk from '../../assets/room/bed_bunk.png';
+import r_bed_hammock from '../../assets/room/bed_hammock.png';
+import r_bed_sofa from '../../assets/room/bed_sofa.png';
+import r_desk_basic from '../../assets/room/desk_basic.png';
+import r_desk_console from '../../assets/room/desk_console.png';
+import r_desk_knit from '../../assets/room/desk_knit.png';
+import r_desk_vanity from '../../assets/room/desk_vanity.png';
+import r_light_neon from '../../assets/room/light_neon.png';
+import r_light_stand from '../../assets/room/light_stand.png';
+import r_plant_cactus from '../../assets/room/plant_cactus.png';
+import r_room from '../../assets/room/room.png';
+import r_room_shoerack from '../../assets/room/room_shoerack.png';
+import r_room_trophy from '../../assets/room/room_trophy.png';
+import r_rug_track from '../../assets/room/rug_track.png';
+import r_rug_yoga from '../../assets/room/rug_yoga.png';
+import r_shoe_black from '../../assets/room/shoe_black.png';
+import r_shoe_gold from '../../assets/room/shoe_gold.png';
+import r_shoe_green from '../../assets/room/shoe_green.png';
+import r_shoe_pink from '../../assets/room/shoe_pink.png';
+import r_wall_medals from '../../assets/room/wall_medals.png';
+import r_wall_window from '../../assets/room/wall_window.png';
+import c_char_base from '../../assets/cards/char_base.png';
+import c_char_cat from '../../assets/cards/char_cat.png';
+import c_char_lion from '../../assets/cards/char_lion.png';
+import c_char_panda from '../../assets/cards/char_panda.png';
+import c_char_rabbit from '../../assets/cards/char_rabbit.png';
+import c_char_retriever from '../../assets/cards/char_retriever.png';
+import c_char_shiba from '../../assets/cards/char_shiba.png';
+
 /** 묶인 그림을 Image 가 받는 모양으로. 앱은 에셋 번호, 웹 미리보기는 주소 문자열이다. */
 export const img = (src: number | string): ImageSourcePropType => (typeof src === 'string' ? { uri: src } : src);
 
@@ -130,3 +161,42 @@ export const PET_PORTRAIT: Record<PetType, ImageSourcePropType> = {
 };
 
 export const MONSTER_PORTRAIT = { bug: img(monLarva), hidden: img(monThief) } as const;
+
+/** 내 방 그림: 방(room), 가구·신발(id 그대로), 신발장·선반 (assets/room) */
+export const ROOM_IMG: Record<string, ImageSourcePropType> = {
+  bed_basic: img(r_bed_basic),
+  bed_beanbag: img(r_bed_beanbag),
+  bed_bunk: img(r_bed_bunk),
+  bed_hammock: img(r_bed_hammock),
+  bed_sofa: img(r_bed_sofa),
+  desk_basic: img(r_desk_basic),
+  desk_console: img(r_desk_console),
+  desk_knit: img(r_desk_knit),
+  desk_vanity: img(r_desk_vanity),
+  light_neon: img(r_light_neon),
+  light_stand: img(r_light_stand),
+  plant_cactus: img(r_plant_cactus),
+  room: img(r_room),
+  room_shoerack: img(r_room_shoerack),
+  room_trophy: img(r_room_trophy),
+  rug_track: img(r_rug_track),
+  rug_yoga: img(r_rug_yoga),
+  shoe_black: img(r_shoe_black),
+  shoe_gold: img(r_shoe_gold),
+  shoe_green: img(r_shoe_green),
+  shoe_pink: img(r_shoe_pink),
+  wall_medals: img(r_wall_medals),
+  wall_window: img(r_wall_window),
+  shoe_cream: EQUIP_ICON.shoes,
+};
+
+/** 인증 카드용 캐릭터 전신 그림 (assets/cards) */
+export const CHAR_FULL: Record<AvatarSkin, ImageSourcePropType> = {
+  base: img(c_char_base),
+  cat: img(c_char_cat),
+  lion: img(c_char_lion),
+  panda: img(c_char_panda),
+  rabbit: img(c_char_rabbit),
+  retriever: img(c_char_retriever),
+  shiba: img(c_char_shiba),
+};

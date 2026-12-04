@@ -1,4 +1,5 @@
-import { CONFIG, PETS, THEMES, YARN, emptyYarn } from './config';
+import { CONFIG, FURNITURE, GACHA, PETS, ROOM_SPOTS, SHOES, THEMES, YARN, emptyYarn } from './config';
+import type { Rarity } from './config';
 import { newWeek, simulateOthersDay, teamScore } from './crew';
 import { distToLineM, lineLengthM, moveMeters, pointAtM } from './geo';
 import { addXp, canPay, collect, creditOf, levelCost, pay, pickupRadiusM, simulateBattle } from './rules';
@@ -25,6 +26,14 @@ function seal(prev: GameState, s: GameState): GameState {
   for (const k of Object.keys(s.yarn) as YarnColor[]) if (s.yarn[k] > prev.yarn[k] && !s.dex.yarn.includes(k)) s.dex.yarn.push(k);
   return s;
 }
+/** 처음 받는 방: 기본 침대와 크림 러닝화 */
+export const freshRoom = (): Pick<GameState, 'room' | 'shoes' | 'tickets' | 'gacha' | 'stats'> => ({
+  room: { owned: ['bed_basic'], placed: { bed: 'bed_basic' } },
+  shoes: { owned: ['shoe_cream'], wearing: 'shoe_cream' },
+  tickets: 1,
+  gacha: { freeDay: -1, sinceLegend: 0 },
+  stats: { cards: 0 },
+});
 /** 도감에 몬스터 종류를 적는다 */
 function noteKind(s: GameState, m: Monster): void {
   const k = m.kind ?? (m.hidden ? 'thief' : 'larva');
@@ -68,6 +77,7 @@ export function initialState(day: number, rand: Rand): GameState {
     today: freshToday(),
     energy: CONFIG.mini.startEnergy,
     mini: { stage: 1 },
+    ...freshRoom(),
     dex: { yarn: ['orange', 'pink'], bug: 0, hidden: 0, kinds: [] },
     quests: freshQuests(),
     week,
@@ -91,9 +101,10 @@ function resolveWeek(s: GameState, rand: Rand, nextWeek: number): void {
   let text: string;
   if (a > b) {
     s.wins++;
+    s.tickets += GACHA.tickets.weeklyWin;
     s.keyrings.push(th.keyring);
     s.yarn.gold++;
-    text = `${th.name} 주간 승리 (${a} 대 ${b}). ${th.keyring}, 금실 1개 획득.`;
+    text = `${th.name} 주간 승리 (${a} 대 ${b}). ${th.keyring}, 금실 1개, 뽑기권 ${GACHA.tickets.weeklyWin}장 획득.`;
     if (s.wins === CONFIG.crew.seasonPetWins && !hasPet(s, 'haechi')) {
       s.pets.push({ type: 'haechi', lv: 1 });
       text += ' 시즌 한정 펫 해치 획득.';
@@ -322,6 +333,7 @@ export function openDailyBox(prev: GameState, rand: Rand): { state: GameState; g
   if (questStars(s) >= 3) {
     s.yarn.white++;
     got.white = 1;
+    s.tickets += GACHA.tickets.boxThreeStars;
   }
   s.feed = `오늘의 상자에서 ${YARN[color].name} 1개가 나왔습니다.`;
   return { state: seal(prev, s), got };
@@ -356,6 +368,7 @@ export function endlessFinish(prev: GameState, score: number): GameState {
   const lint = endlessLint(score);
   const record = score > (s.mini.best ?? 0);
   if (record) s.mini.best = score;
+  if (record && score > 0) s.tickets += GACHA.tickets.endlessRecord;
   s.lint += lint;
   const white = Math.floor(s.lint / CONFIG.lint.perWhite) + (record && score > 0 ? 1 : 0);
   s.lint %= CONFIG.lint.perWhite;
@@ -363,6 +376,70 @@ export function endlessFinish(prev: GameState, score: number): GameState {
   s.feed = `무한 달리기 ${score}점${record ? ' (최고 기록)' : ''}. 실밥 ${lint}개${white ? `, 흰 실 ${white}개` : ''}.`;
   return seal(prev, s);
 }
+
+/* ---------- 내 방과 뽑기 ---------- */
+export type GachaResult = { id: string; kind: 'furniture' | 'shoe'; rarity: Rarity; dup: boolean; lint: number; free: boolean };
+const RARITY_DOWN: Rarity[] = ['legend', 'epic', 'rare', 'common'];
+const gachaPool = (rarity: Rarity) => [
+  ...Object.entries(FURNITURE).filter(([, v]) => v.rarity === rarity).map(([id]) => ({ id, kind: 'furniture' as const })),
+  ...Object.entries(SHOES).filter(([, v]) => v.rarity === rarity).map(([id]) => ({ id, kind: 'shoe' as const })),
+];
+/** 오늘 무료 뽑기가 남았는가 */
+export const gachaFree = (s: GameState) => s.gacha.freeDay !== s.day;
+/**
+ * 뽑기 한 번. 오늘 무료가 남았으면 무료, 아니면 뽑기권 1장. 둘 다 없으면 그대로.
+ * 이미 가진 것이 나오면 실밥으로 바뀐다.
+ */
+export function drawGacha(prev: GameState, rand: Rand): { state: GameState; result: GachaResult | null } {
+  const free = gachaFree(prev);
+  if (!free && prev.tickets <= 0) return { state: prev, result: null };
+  const s = clone(prev);
+  if (free) s.gacha.freeDay = s.day;
+  else s.tickets--;
+  const R = GACHA.rates;
+  const roll = rand();
+  let rarity: Rarity = s.gacha.sinceLegend + 1 >= GACHA.pity || roll < R.legend ? 'legend' : roll < R.legend + R.epic ? 'epic' : roll < R.legend + R.epic + R.rare ? 'rare' : 'common';
+  // 그 등급에 물건이 없으면 한 단계씩 내려간다
+  while (gachaPool(rarity).length === 0) rarity = RARITY_DOWN[Math.min(RARITY_DOWN.length - 1, RARITY_DOWN.indexOf(rarity) + 1)];
+  s.gacha.sinceLegend = rarity === 'legend' ? 0 : s.gacha.sinceLegend + 1;
+  const pool = gachaPool(rarity);
+  const pick = pool[Math.floor(rand() * pool.length)];
+  const owned = pick.kind === 'shoe' ? s.shoes.owned : s.room.owned;
+  const dup = owned.includes(pick.id);
+  let lint = 0;
+  if (dup) {
+    lint = GACHA.dupLint[rarity as keyof typeof GACHA.dupLint];
+    s.lint += lint;
+    const white = Math.floor(s.lint / CONFIG.lint.perWhite);
+    s.lint %= CONFIG.lint.perWhite;
+    s.yarn.white += white;
+  } else {
+    owned.push(pick.id);
+  }
+  const name = pick.kind === 'shoe' ? SHOES[pick.id as keyof typeof SHOES].name : FURNITURE[pick.id as keyof typeof FURNITURE].name;
+  s.feed = dup ? `${name}: 이미 가진 것이라 실밥 ${lint}개로 바뀌었습니다.` : `${name} 획득.`;
+  return { state: seal(prev, s), result: { ...pick, rarity, dup, lint, free } };
+}
+/** 자리에 가구 놓기(id 가 null 이면 치우기). 가진 가구여야 하고 자리 종류가 맞아야 한다. */
+export function placeFurniture(prev: GameState, spot: string, id: string | null): GameState {
+  const sp = ROOM_SPOTS.find((x) => x.spot === spot);
+  if (!sp) return prev;
+  const placed = { ...prev.room.placed };
+  if (id === null) delete placed[spot];
+  else {
+    const f = FURNITURE[id as keyof typeof FURNITURE];
+    if (!f || f.slot !== sp.slot || !prev.room.owned.includes(id)) return prev;
+    // 같은 가구를 두 자리에 놓지 않는다
+    for (const k of Object.keys(placed)) if (placed[k] === id) delete placed[k];
+    placed[spot] = id;
+  }
+  return { ...prev, room: { ...prev.room, placed } };
+}
+export function wearShoe(prev: GameState, id: string | null): GameState {
+  if (id !== null && !prev.shoes.owned.includes(id)) return prev;
+  return { ...prev, shoes: { ...prev.shoes, wearing: id } };
+}
+export const noteCardShared = (prev: GameState): GameState => ({ ...prev, stats: { cards: prev.stats.cards + 1 } });
 
 /* ---------- 실시간 탐험 ---------- */
 export function liveModeOf(speedKmh: number): LiveMode {
