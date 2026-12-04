@@ -7,6 +7,7 @@ import CrewScreen from '../src/app/crew';
 import DexScreen from '../src/app/dex';
 import ShopScreen from '../src/app/shop';
 import { ICON } from '../src/ui/images';
+import { Intro } from '../src/ui/Intro';
 import MapScreen from '../src/app/index';
 import { useStore } from '../src/state/store';
 import { C } from '../src/ui/theme';
@@ -48,6 +49,7 @@ function WebApp() {
           </View>
         </View>
       </View>
+      <Intro />
     </SafeAreaProvider>
   );
 }

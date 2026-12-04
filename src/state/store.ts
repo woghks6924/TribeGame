@@ -34,6 +34,9 @@ type Store = {
   /** 고른 아바타 모양. 능력과는 상관없어서 게임 상태 밖에 둔다. */
   skin: AvatarSkin;
   setSkin: (skin: AvatarSkin) => void;
+  /** 첫 실행 안내를 끝냈는가 */
+  introDone: boolean;
+  finishIntro: () => void;
   /** 개발용: '다음 날로' 버튼이 날짜를 앞으로 민다. */
   devOffset: number;
   today: () => number;
@@ -54,6 +57,8 @@ export const useStore = create<Store>()(
       game: initialState(realDay(), Math.random),
       skin: 'base',
       setSkin: (skin) => set({ skin }),
+      introDone: false,
+      finishIntro: () => set({ introDone: true }),
       devOffset: 0,
       today: () => realDay() + get().devOffset,
       world: () => {
@@ -81,7 +86,7 @@ export const useStore = create<Store>()(
       },
       reset: () => {
         get().liveStop();
-        set({ game: initialState(realDay(), Math.random), devOffset: 0 });
+        set({ game: initialState(realDay(), Math.random), devOffset: 0, introDone: false });
       },
       live: liveOff,
       liveStart: async (source) => {
@@ -152,7 +157,7 @@ export const useStore = create<Store>()(
         return { game: initialState(realDay(), Math.random), devOffset: 0 };
       },
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ game: s.game, devOffset: s.devOffset, skin: s.skin }),
+      partialize: (s) => ({ game: s.game, devOffset: s.devOffset, skin: s.skin, introDone: s.introDone }),
       onRehydrateStorage: () => (state) => state?.sync(),
     },
   ),

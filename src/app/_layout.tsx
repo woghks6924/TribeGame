@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { AppState, Image } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useStore } from '../state/store';
+import { Intro } from '../ui/Intro';
 import { ICON } from '../ui/images';
 import type { IconName } from '../ui/images';
 import { C } from '../ui/theme';
@@ -35,6 +36,7 @@ export default function RootLayout() {
         <Tabs.Screen name="dex" options={{ title: '도감', tabBarIcon: tabIcon('paw') }} />
         <Tabs.Screen name="crew" options={{ title: '크루', tabBarIcon: tabIcon('flag') }} />
       </Tabs>
+      <Intro />
     </SafeAreaProvider>
   );
 }
