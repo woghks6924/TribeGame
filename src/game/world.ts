@@ -1,4 +1,6 @@
 import { distToLineM, metersBetween, moveMeters, ring } from './geo';
+import { mapZoneAt } from './mapData';
+import type { TileZone } from './mapData';
 import type { LatLng, YarnColor } from './types';
 
 /**
@@ -8,6 +10,8 @@ import type { LatLng, YarnColor } from './types';
 const P = (lat: number, lng: number): LatLng => ({ lat, lng });
 
 export const SEOUL = { center: P(37.535, 127.02), south: 37.49, north: 37.59, west: 126.95, east: 127.13 };
+/** 조이스틱·3D 화면을 처음 열 때의 자리. 구운 지형이 있는 서울숲 안. */
+export const HOME_DEFAULT = P(37.5436, 127.0396);
 
 export const RIVER: LatLng[] = [P(37.555, 126.895), P(37.533, 126.925), P(37.517, 126.955), P(37.512, 126.995), P(37.523, 127.02), P(37.53, 127.05), P(37.522, 127.085), P(37.53, 127.11)];
 const NAMSAN = P(37.5512, 126.9882);
@@ -17,7 +21,18 @@ const PARKS: { c: LatLng; r: number }[] = [
   { c: P(37.5206, 127.1214), r: 900 }, // 올림픽공원
 ];
 
+/** 구운 지형의 칸 종류 → 실 색. 트랙은 아직 전용 실이 없어 공원 실로 친다. 물 위에는 실을 두지 않는다. */
+const ZONE_YARN: Record<TileZone, YarnColor> = { o: 'orange', b: 'blue', p: 'pink', g: 'green', t: 'pink', w: 'blue' };
+
+/** 물 위인가. 구운 지형이 있으면 그걸로, 없으면 근사 한강으로 판단한다. */
+export function isWater(p: LatLng): boolean {
+  const z = mapZoneAt(p);
+  return z ? z === 'w' : distToLineM(p, RIVER) < 320;
+}
+
 export function zoneOf(p: LatLng): YarnColor {
+  const z = mapZoneAt(p);
+  if (z) return ZONE_YARN[z];
   if (metersBetween(p, NAMSAN) < 1300) return 'green';
   if (distToLineM(p, RIVER) < 650) return 'blue';
   if (PARKS.some((k) => metersBetween(p, k.c) < k.r)) return 'pink';

@@ -1,11 +1,12 @@
 import { useMemo, useRef } from 'react';
 import type { Group } from 'three';
-import { CONFIG, CORRIDORS, RIVER, YARN, activePet, hasPet, lintAround, pickupRadiusM } from '../game';
+import { CONFIG, CORRIDORS, RIVER, YARN, activePet, hasPet, lintAround, pickupRadiusM, tilesNear } from '../game';
+import type { MapTile, ShapeKind } from '../game';
 import type { DayWorld, GameState, LatLng, LiveMode } from '../game';
 import { metersBetween } from '../game/geo';
 import { Avatar, MonsterModel, PetModel } from './Models';
 import { Canvas, useFrame } from './fiber';
-import { M_PER_UNIT, cellKey, propsAround, ribbon, toWorld } from './worldGeometry';
+import { M_PER_UNIT, cellKey, propsAround, ribbon, tileGeometry, toWorld } from './worldGeometry';
 
 /**
  * 탐험 화면의 3D 세계. 지도 데이터 없이 우리 코스 데이터만으로 그린 그레이박스다.
@@ -19,6 +20,37 @@ const PARKS: { c: LatLng; r: number }[] = [
   { c: { lat: 37.5206, lng: 127.1214 }, r: 900 },
   { c: { lat: 37.5512, lng: 126.9882 }, r: 1300 },
 ];
+
+/** 구운 지형의 면 색과 높이(겹칠 때 위에 오는 순서). 길은 그보다 위. */
+const AREA_STYLE: Record<ShapeKind, { color: string; y: number }> = {
+  park: { color: '#BDCDBB', y: 0.01 },
+  forest: { color: '#A3BCA0', y: 0.015 },
+  pitch: { color: '#C9D8C0', y: 0.02 },
+  track: { color: '#D69C86', y: 0.025 },
+  water: { color: '#9FB9D6', y: 0.03 },
+};
+const AREA_ORDER: ShapeKind[] = ['park', 'forest', 'pitch', 'track', 'water'];
+
+function TileLayer({ tile }: { tile: MapTile }) {
+  const g = tileGeometry(tile);
+  return (
+    <group>
+      {AREA_ORDER.map((k) =>
+        g.areas[k] ? (
+          <mesh key={k} geometry={g.areas[k]} rotation={[-Math.PI / 2, 0, 0]} position={[0, AREA_STYLE[k].y, 0]}>
+            <meshLambertMaterial color={AREA_STYLE[k].color} />
+          </mesh>
+        ) : null,
+      )}
+      <mesh geometry={g.streams} position={[0, 0.035, 0]}>
+        <meshLambertMaterial color="#9FB9D6" side={2} />
+      </mesh>
+      <mesh geometry={g.paths} position={[0, 0.05, 0]}>
+        <meshLambertMaterial color="#FFFFFF" side={2} />
+      </mesh>
+    </group>
+  );
+}
 
 type Props = {
   game: GameState;
@@ -49,6 +81,11 @@ function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug }: Props
 
   const lint = g.today.lint < CONFIG.lint.dailyCap ? lintAround(g.day, me, LINT_VIEW_M).filter((f) => !g.today.collected.includes(f.id)) : [];
   const [mx, mz] = toWorld(me);
+  // 구운 지형이 있으면 그걸 그리고, 없으면 손으로 찍은 근사 지형을 그린다.
+  const tileKeys = tilesNear(me, VIEW_M + 250).map((t) => t.key).join(',');
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 보이는 타일 목록이 바뀔 때만
+  const tiles = useMemo(() => tilesNear(me, VIEW_M + 250), [tileKeys]);
+  const real = tiles.length > 0;
   const pet = activePet(g);
   const near = (p: LatLng) => metersBetween(me, p) <= VIEW_M;
   const exact = g.hidden ? hasPet(g, 'dragon') || !!g.hidden.revealed : false;
@@ -66,6 +103,8 @@ function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug }: Props
           <planeGeometry args={[200, 200]} />
           <meshLambertMaterial color="#CDD3D8" />
         </mesh>
+        {real ? tiles.map((t) => <TileLayer key={t.key} tile={t} />) : (
+          <>
         {PARKS.map((k) => {
           const [x, z] = toWorld(k.c);
           return (
@@ -83,6 +122,8 @@ function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug }: Props
             <meshLambertMaterial color="#FFFFFF" side={2} />
           </mesh>
         ))}
+          </>
+        )}
         {props.map((p) =>
           p.kind === 'building' ? (
             <mesh key={p.key} position={[p.x, p.h / 2, p.z]}>

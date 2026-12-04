@@ -1,8 +1,9 @@
 import { CONFIG } from './config';
-import { distToLineM, lineLengthM, metersBetween, moveMeters, pointAtM, toXY } from './geo';
+import { lineLengthM, metersBetween, moveMeters, pointAtM, toXY } from './geo';
 import { seeded } from './rng';
 import type { DayWorld, LatLng, Rand, YarnSpawn } from './types';
-import { CORRIDORS, RIVER, SEOUL, zoneOf } from './world';
+import { allTiles, latLngOf, tileAt } from './mapData';
+import { CORRIDORS, SEOUL, isWater, zoneOf } from './world';
 
 function onRandomCorridor(r: Rand): LatLng {
   const c = CORRIDORS[Math.floor(r() * CORRIDORS.length)];
@@ -19,14 +20,39 @@ export function genDay(day: number): DayWorld {
   const add = (pos: LatLng, forced?: YarnSpawn['color']) =>
     yarns.push({ id: `${day}-${yarns.length}`, pos, color: forced ?? (r() < s.goldChance ? 'gold' : zoneOf(pos)) });
 
+  // 구운 지형이 없는 곳: 손으로 찍은 코스를 따라
   for (const c of CORRIDORS) {
     const len = lineLengthM(c.line);
     for (let m = s.spacingM / 2; m < len; m += s.spacingM) {
-      if (r() < s.chance) add(jitter(pointAtM(c.line, m)));
+      const roll = r();
+      const p = jitter(pointAtM(c.line, m));
+      if (roll < s.chance && !tileAt(p)) add(p);
     }
   }
   for (let i = 0; i < s.randomCount; i++) {
-    add({ lat: SEOUL.south + r() * (SEOUL.north - SEOUL.south), lng: SEOUL.west + r() * (SEOUL.east - SEOUL.west) });
+    const p = { lat: SEOUL.south + r() * (SEOUL.north - SEOUL.south), lng: SEOUL.west + r() * (SEOUL.east - SEOUL.west) };
+    if (!tileAt(p)) add(p);
+  }
+  // 구운 지형이 있는 곳: 실제 길을 따라. 타일마다 씨앗이 따로라 지역이 늘어도 다른 곳 배치가 바뀌지 않는다.
+  for (const t of allTiles()) {
+    const tr = seeded((Math.imul(day, 2654435761) ^ Math.imul(t.tx, 73856093) ^ Math.imul(t.ty, 19349663)) >>> 0);
+    let carry = tr() * s.tileSpacingM;
+    for (const line of t.paths) {
+      for (let i = 0; i < line.length - 1; i++) {
+        const [ax, ay] = line[i];
+        const [bx, by] = line[i + 1];
+        const seg = Math.hypot(bx - ax, by - ay);
+        while (carry <= seg) {
+          const u = carry / seg;
+          const p = latLngOf(ax + (bx - ax) * u, ay + (by - ay) * u);
+          const roll = tr();
+          const gold = tr() < s.goldChance;
+          if (roll < s.tileChance && !isWater(p)) yarns.push({ id: `${day}-t${t.key}-${yarns.length}`, pos: p, color: gold ? 'gold' : zoneOf(p) });
+          carry += s.tileSpacingM;
+        }
+        carry -= seg;
+      }
+    }
   }
   if (rain) for (let i = 0; i < s.silverCount; i++) add(jitter(onRandomCorridor(r)), 'silver');
 
@@ -50,7 +76,7 @@ export function lintAround(day: number, pos: LatLng, radiusM: number): { id: str
       const r = seeded((Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(day, 83492791)) >>> 0);
       if (r() >= L.chance) continue;
       const p = moveMeters(SEOUL.center, i * L.cellM + (r() - 0.5) * 30, j * L.cellM + (r() - 0.5) * 30);
-      if (metersBetween(p, pos) > radiusM || distToLineM(p, RIVER) < 320) continue;
+      if (metersBetween(p, pos) > radiusM || isWater(p)) continue;
       out.push({ id: `lint-${day}-${i}-${j}`, pos: p });
     }
   }

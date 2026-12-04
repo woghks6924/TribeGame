@@ -8,7 +8,8 @@ export const CONFIG = {
   pickupRadiusM: 80,
   encounterExtraM: 30,
   pinRadiusM: 150,
-  spawn: { spacingM: 350, chance: 0.55, jitterM: 70, goldChance: 0.06, randomCount: 20, rainChance: 0.25, silverCount: 6 },
+  /** tileSpacingM·tileChance: 구운 지형이 있는 곳에서 길을 따라 실을 놓는 간격과 확률 */
+  spawn: { tileSpacingM: 220, tileChance: 0.55, spacingM: 350, chance: 0.55, jitterM: 70, goldChance: 0.06, randomCount: 20, rainChance: 0.25, silverCount: 6 },
   xp: { perKm: 10, perTenMinOther: 4, bug: 5, hidden: 30, needPerLevel: 50 },
   battle: { hearts: 3, counterEvery: 2, maxBlocks: 3, streakPerBlock: 2, bugHp: 4, hiddenBaseHp: 12, hiddenHpPerLevel: 2, hiddenDays: 3, hiddenChance: 0.4 },
   white: { kmPerYarn: 2, minPerYarnOther: 30, exchangeRate: 2 },

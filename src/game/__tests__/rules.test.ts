@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, SAMPLE_RUNS, lintAround, liveFightBug, liveModeOf, liveTapYarn, liveTick, cheer, completeWalk, creditOf, exchangeWhite, genDay, importWorkout, initialState, knitPet, seeded, setPin, simulateBattle, startDay, teamScore, tierOf } from '..';
+import { CONFIG, SAMPLE_RUNS, allTiles, isWater, mapZoneAt, zoneOf, lintAround, liveFightBug, liveModeOf, liveTapYarn, liveTick, cheer, completeWalk, creditOf, exchangeWhite, genDay, importWorkout, initialState, knitPet, seeded, setPin, simulateBattle, startDay, teamScore, tierOf } from '..';
 import { lineLengthM } from '../geo';
 import type { Monster, Workout } from '../types';
 
@@ -196,5 +196,28 @@ describe('실밥', () => {
     expect(s.today.lint).toBeGreaterThanOrEqual(10);
     expect(s.yarn.white).toBe(Math.floor(s.today.lint / CONFIG.lint.perWhite));
     expect(s.lint).toBe(s.today.lint % CONFIG.lint.perWhite);
+  });
+});
+
+describe('구운 지형 (성수)', () => {
+  const forest = { lat: 37.5436, lng: 127.0396 };
+  const river = { lat: 37.5365, lng: 127.035 };
+  const banpo = { lat: 37.51, lng: 126.995 };
+  it('데이터가 있는 곳은 지형을 따르고, 없는 곳은 근사 지형으로 돌아간다', () => {
+    expect(allTiles().length).toBeGreaterThan(20);
+    expect(mapZoneAt(forest)).toBe('g');
+    expect(zoneOf(forest)).toBe('green');
+    expect(isWater(river)).toBe(true);
+    expect(mapZoneAt(banpo)).toBeUndefined();
+    expect(zoneOf(banpo)).toBe('blue');
+  });
+  it('길을 따라 실이 놓이고, 물 위에는 없다', () => {
+    const tileYarns = genDay(42).yarns.filter((y) => y.id.includes('-t'));
+    expect(tileYarns.length).toBeGreaterThan(80);
+    expect(tileYarns.filter((y) => isWater(y.pos))).toHaveLength(0);
+    expect(new Set(tileYarns.map((y) => y.color)).size).toBeGreaterThanOrEqual(4);
+  });
+  it('실밥도 물 위에는 없다', () => {
+    expect(lintAround(42, river, 200).filter((f) => isWater(f.pos))).toHaveLength(0);
   });
 });

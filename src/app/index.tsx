@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CONFIG, CORRIDORS, PETS, SAMPLE_RUNS, YARN, activePet, completeWalk, corridorById, hasPet, liveModeOf, liveNearby, setActivePet, setPin, tierOf } from '../game';
+import { CONFIG, CORRIDORS, HOME_DEFAULT, PETS, SAMPLE_RUNS, YARN, activePet, completeWalk, corridorById, hasPet, liveModeOf, liveNearby, setActivePet, setPin, tierOf } from '../game';
 import type { BattleResult, RunReport, Workout } from '../game';
 import { deviceLocation } from '../services/deviceLocation';
 import { joystickLocation, simulatedLocation } from '../services/liveLocation';
@@ -275,9 +275,9 @@ export default function MapScreen() {
   );
 }
 
-/** 조이스틱·3D 화면의 시작 위치: 찜한 코스가 있으면 그 길의 시작점, 없으면 반포 한강 */
+/** 조이스틱·3D 화면의 시작 위치: 찜한 코스가 있으면 그 길의 시작점, 없으면 서울숲 */
 function simRouteStart(pin: string | null) {
-  return (pin ? corridorById(pin)?.line[0] : undefined) ?? SAMPLE_RUNS[0].route[0];
+  return (pin ? corridorById(pin)?.line[0] : undefined) ?? HOME_DEFAULT;
 }
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {

@@ -4,5 +4,7 @@ export * from './rules';
 export * from './engine';
 export * from './crew';
 export { genDay, lintAround } from './spawn';
-export { CORRIDORS, RIVER, SAMPLE_RUNS, SEOUL, corridorById, zoneOf } from './world';
+export { CORRIDORS, HOME_DEFAULT, RIVER, SAMPLE_RUNS, SEOUL, corridorById, isWater, zoneOf } from './world';
+export { allTiles, distToTilePathsM, latLngOf, mapZoneAt, metersOf, tileAt, tilesNear } from './mapData';
+export type { MapTile, ShapeKind, TileZone } from './mapData';
 export { seeded } from './rng';
