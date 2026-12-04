@@ -36,6 +36,7 @@ const flag = (k) => process.argv.includes(`--${k}`);
 const RAW = 'assets/raw';
 const STATE_FILE = `${RAW}/.meshy-state.json`;
 const ACTIONS_FILE = 'scripts/assets/meshy-actions.json';
+const LIBRARY_FILE = 'scripts/assets/meshy-library.json';
 const CONCURRENCY = 3;
 
 /** 종류별 설정. 크레딧은 Meshy 가격표 기준 추정이다. */
@@ -47,15 +48,18 @@ const KINDS = {
 };
 
 /** 동작 ID 를 찾을 때 쓰는 검색어. 위에서부터 처음 맞는 것을 고른다. */
+/** 동작 고르기: 앞쪽 패턴일수록 우선, 같으면 이름이 짧은 것. */
 const ACTION_SEARCH = {
-  idle: ['Idle', 'Breathing', 'Stand'],
-  walk: ['Walking', 'Walk'],
-  run: ['Running', 'Jog', 'Run'],
-  attack: ['Attack', 'Punch', 'Kick'],
-  hit: ['Hit Reaction', 'Hit', 'Impact', 'Get Hit'],
-  win: ['Victory', 'Cheer', 'Celebrat', 'Happy'],
-  lose: ['Defeat', 'Sad', 'Disappoint', 'Lose'],
+  idle: [/^idle$/, /breathing idle/, /happy idle/, /idle/],
+  walk: [/^walking$/, /^walk$/, /casual walk/, /walk/],
+  run: [/^running$/, /^run$/, /jog/, /run/],
+  attack: [/^punch/, /jab/, /^attack$/, /punch/, /kick/, /attack/],
+  hit: [/^hit reaction$/, /^hit$/, /hit reaction/, /taking .*punch/, /hit/],
+  win: [/victory/, /cheer/, /celebrat/, /fist pump/],
+  lose: [/defeat/, /disappoint/, /^sad/, /sad/, /upset/, /lose/, /shrug/],
 };
+/** 귀여운 러너에 안 맞는 동작(무기, 부상, 여성/남성 전용 등)은 뺀다. */
+const ACTION_EXCLUDE = /bow|arrow|rifle|gun|pistol|sword|spear|shield|axe|reload|zombie|injur|drunk|crouch|backward|strafe|woman|female|\bmale\b|sneak|swim|ladder|carry|turn\b|left|right/i;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(...a);
@@ -124,21 +128,22 @@ const keyOf = (item) => `${item.kind}:${item.id}`;
 async function findActions() {
   const lib = await api('GET', '/animations/library');
   const list = Array.isArray(lib) ? lib : (lib.result ?? lib.items ?? lib.data ?? []);
-  const biped = list.filter((a) => !a.rig_type || /biped|human/i.test(a.rig_type));
+  const biped = list.filter((a) => (!a.rig_type || /biped|human/i.test(a.rig_type)) && a.name && !ACTION_EXCLUDE.test(a.name));
+  writeFileSync(LIBRARY_FILE, JSON.stringify(list.map((a) => ({ action_id: a.action_id, name: a.name, category: a.category, rig_type: a.rig_type })), null, 0).replace(/},{/g, '},\n{'));
   const picked = {};
   for (const clip of SPEC_CLIPS) {
-    for (const word of ACTION_SEARCH[clip]) {
-      const hit = biped.find((a) => a.name?.toLowerCase().includes(word.toLowerCase()));
-      if (hit) {
-        picked[clip] = { action_id: hit.action_id, name: hit.name, category: hit.category, preview_url: hit.preview_url };
-        break;
-      }
+    const scored = [];
+    for (const a of biped) {
+      const rank = ACTION_SEARCH[clip].findIndex((re) => re.test(a.name.toLowerCase()));
+      if (rank >= 0) scored.push({ a, rank });
     }
-    log(`${clip.padEnd(6)} ${picked[clip] ? `${picked[clip].action_id}  ${picked[clip].name} (${picked[clip].category})` : '못 찾음'}`);
+    scored.sort((x, y) => x.rank - y.rank || x.a.name.length - y.a.name.length);
+    const top = scored.slice(0, 5).map(({ a }) => a);
+    if (top[0]) picked[clip] = { action_id: top[0].action_id, name: top[0].name, category: top[0].category, preview_url: top[0].preview_url };
+    log(`${clip.padEnd(6)} ${top.length ? top.map((a) => `${a.action_id} ${a.name}`).join(' | ') : '못 찾음'}`);
   }
-  writeFileSync(ACTIONS_FILE, JSON.stringify({ about: 'Meshy 동작 ID. --find-actions 가 고른 것. 마음에 안 들면 action_id 만 바꾼다. 미리보기는 preview_url.', ...picked }, null, 1));
-  log(`\n${ACTIONS_FILE} 에 썼습니다. 미리보기 주소로 동작을 확인하고, 바꾸고 싶으면 action_id 를 고치세요.`);
-  log(`전체 목록이 필요하면: ${list.length}개 중 이름에 단어가 들어간 것을 찾아 고르면 됩니다.`);
+  writeFileSync(ACTIONS_FILE, JSON.stringify({ about: 'Meshy 동작 ID. --find-actions 가 고른 것(줄마다 첫 후보). 마음에 안 들면 action_id 만 바꾼다. 미리보기는 preview_url.', ...picked }, null, 1));
+  log(`\n줄마다 첫 번째를 골라 ${ACTIONS_FILE} 에 썼습니다. 전체 ${list.length}개 목록은 ${LIBRARY_FILE}.`);
 }
 
 /* ---------- 만들기 ---------- */
