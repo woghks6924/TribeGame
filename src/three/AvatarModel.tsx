@@ -8,6 +8,7 @@ import { ASSET_SPEC } from '../assets-spec/spec';
 import type { Clip } from '../assets-spec/spec';
 import { useFrame, useLoader } from './fiber';
 import { MODEL_FILES } from './modelFiles';
+import { loadableModel } from './modelUrl';
 
 /** 지금 모델에 없는 동작은 있는 것으로 대신한다. 동작이 추가되면 이 표는 저절로 안 쓰인다. */
 const FALLBACK: Partial<Record<Clip, Clip>> = { attack: 'run', hit: 'idle', win: 'idle', lose: 'idle', walk: 'idle', run: 'walk' };
@@ -47,7 +48,7 @@ function pick(actions: Map<string, AnimationAction>, clip: Clip): AnimationActio
 }
 
 function Loaded({ motion, keyring, once }: { motion: Clip; keyring: boolean; once?: boolean }) {
-  const gltf = useLoader(GLTFLoader, MODEL_FILES.avatar as string) as unknown as { scene: Group; animations: AnimationClip[] };
+  const gltf = useLoader(GLTFLoader, loadableModel(MODEL_FILES.avatar)) as unknown as { scene: Group; animations: AnimationClip[] };
   const built = useMemo(() => build(gltf.scene, gltf.animations, keyring), [gltf, keyring]);
 
   useEffect(() => {
