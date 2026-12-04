@@ -4,7 +4,7 @@
 //   1. Supabase 대시보드 → Storage → New bucket: 이름 map-tiles, Public bucket 켜기
 //   2. 프로젝트 폴더에 .env.local 을 만들고 (저장소에 올리지 않는다)
 //        SUPABASE_URL=https://<프로젝트>.supabase.co
-//        SUPABASE_SERVICE_ROLE_KEY=<Settings → API 의 service_role 키>
+//        SUPABASE_SERVICE_ROLE_KEY=<Project Settings → API Keys 의 secret 키(sb_secret_...) 또는 Legacy 탭의 service_role 키>
 //        EXPO_PUBLIC_TILE_BASE_URL=https://<프로젝트>.supabase.co/storage/v1/object/public/map-tiles/seoul/v1
 //
 // 사용: node --env-file=.env.local scripts/osm/upload.mjs [--prefix=seoul/v1] [--bucket=map-tiles]
@@ -34,7 +34,8 @@ const hashOf = (f) => createHash('sha1').update(readFileSync(`${DIR}/${f}`)).dig
 async function put(file) {
   const res = await fetch(`${URL_}/storage/v1/object/${BUCKET}/${PREFIX}/${file}`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${KEY}`, apikey: KEY, 'Content-Type': 'application/json', 'x-upsert': 'true', 'cache-control': 'max-age=86400' },
+    // 예전 service_role 키(eyJ...)는 Authorization 에도 넣고, 새 비밀 키(sb_secret_...)는 apikey 에만 넣는다.
+    headers: { ...(KEY.startsWith('eyJ') ? { Authorization: `Bearer ${KEY}` } : {}), apikey: KEY, 'Content-Type': 'application/json', 'x-upsert': 'true', 'cache-control': 'max-age=86400' },
     body: readFileSync(`${DIR}/${file}`),
   });
   if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 200)}`);
