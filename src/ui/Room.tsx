@@ -24,7 +24,7 @@ const SPOT: Record<RoomSpot, Place> = {
   bed: { cx: 72, by: 80, w: 40 },
   plant: { cx: 13, by: 86, w: 11, front: true },
 };
-const SHOERACK: Place = { cx: 88, by: 91, w: 19, front: true };
+const SHOERACK: Place = { cx: 82, by: 88, w: 19, front: true };
 const TROPHY: Place = { cx: 26, by: 20, w: 20 };
 const KEYRING_THEME = Object.fromEntries((Object.keys(THEMES) as ThemeId[]).map((id) => [THEMES[id].keyring, id])) as Record<string, ThemeId>;
 
@@ -171,7 +171,7 @@ const st = StyleSheet.create({
   stage: { borderRadius: 22, overflow: 'hidden', borderWidth: 3, borderBottomWidth: 6, borderColor: C.shade, backgroundColor: C.cream, paddingTop: 44, paddingBottom: 10, paddingHorizontal: 8 },
   room: { width: '100%', aspectRatio: ROOM_RATIO },
   top: { position: 'absolute', top: 6, left: 0, right: 0, alignItems: 'center' },
-  editBtn: { position: 'absolute', right: 8, top: 8, width: 104 },
+  editBtn: { position: 'absolute', right: 10, bottom: 10, width: 104 },
   glow: { backgroundColor: 'rgba(47,82,217,0.12)', borderRadius: 12 },
   empty: { position: 'absolute', borderWidth: 2, borderStyle: 'dashed', borderColor: C.accent, borderRadius: 12, backgroundColor: 'rgba(255,253,247,0.7)', alignItems: 'center', justifyContent: 'center' },
   plus: { fontSize: 22, fontWeight: '900', color: C.accent },
