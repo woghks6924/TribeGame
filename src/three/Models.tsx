@@ -3,13 +3,16 @@ import { useRef } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import type { Group } from 'three';
 import { ASSET_SPEC } from '../assets-spec/spec';
-import type { Clip } from '../assets-spec/spec';
+import type { AvatarSkin, Clip } from '../assets-spec/spec';
 import { AvatarModel } from './AvatarModel';
 import type { PetType } from '../game';
+import { useStore } from '../state/store';
+import { MONSTER_FILES, PET_FILES } from './modelFiles';
+import { StaticModel } from './StaticModel';
 
 /**
- * 회색 상자로 만든 임시 모델. 크기와 원점은 ASSET_SPEC을 따른다.
- * 실제 에셋이 생기면 이 파일의 컴포넌트만 GLB 로더로 바꾼다.
+ * 3D 모델 입구. 생성 에셋(GLB)을 쓰고, 불러오는 중이거나 실패하면 회색 상자를 보여준다.
+ * 크기와 원점은 ASSET_SPEC 을 따른다.
  */
 type V3 = [number, number, number];
 function Box({ size, at, color }: { size: V3; at: V3; color: string }) {
@@ -41,13 +44,14 @@ export function Floor() {
 const HOOD = '#3449C4';
 
 /**
- * 아바타. 생성 에셋(assets/models/avatar_base_v1.glb)을 쓰고, 불러오는 중이거나 실패하면 회색 상자를 보여준다.
+ * 아바타. skin 을 안 주면 고른 아바타(저장소의 skin)를 쓴다.
  * motion: 규격 동작 이름. once: 한 번만 하고 마지막 자세로 멈춤(공격, 승리 등).
  */
-export function Avatar({ keyring = false, groupRef, motion = 'idle', once }: { keyring?: boolean; groupRef?: RefObject<Group | null>; motion?: Clip; once?: boolean }) {
+export function Avatar({ skin, keyring = false, groupRef, motion = 'idle', once }: { skin?: AvatarSkin; keyring?: boolean; groupRef?: RefObject<Group | null>; motion?: Clip; once?: boolean }) {
+  const chosen = useStore((st) => st.skin);
   return (
     <group ref={groupRef}>
-      <AvatarModel motion={motion} keyring={keyring} once={once} fallback={<BoxAvatar keyring={keyring} />} />
+      <AvatarModel skin={skin ?? chosen} motion={motion} keyring={keyring} once={once} fallback={<BoxAvatar keyring={keyring} />} />
     </group>
   );
 }
@@ -82,8 +86,36 @@ export function BoxAvatar({ keyring = false }: { keyring?: boolean }) {
   );
 }
 
+/**
+ * 펫. 뼈가 없어서 코드로 움직인다: 서 있을 때는 숨쉬듯 부풀고, hop 이면 통통 뛴다.
+ */
+export function PetModel({ type, hop = false }: { type: PetType; hop?: boolean }) {
+  const ref = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    const g = ref.current;
+    if (!g) return;
+    const t = clock.elapsedTime;
+    if (hop) {
+      const h = Math.abs(Math.sin(t * 9));
+      g.position.y = h * 0.16;
+      g.scale.set(1, 0.94 + h * 0.08, 1);
+      g.rotation.z = Math.sin(t * 9) * 0.05;
+    } else {
+      g.position.y = 0;
+      g.scale.set(1, 1 + Math.sin(t * 2.2) * 0.025, 1);
+      g.rotation.z = 0;
+    }
+  });
+  return (
+    <group ref={ref}>
+      <StaticModel file={PET_FILES[type]} height={ASSET_SPEC.pet.height} fallback={<BoxPet type={type} />} />
+    </group>
+  );
+}
+
 const PET_COLOR: Record<PetType, string> = { shiba: '#D9A679', otter: '#8FB3D1', squirrel: '#9CC2A5', tiger: '#D8B36A', dragon: '#A9B9C7', haechi: '#D6BE6B' };
-export function PetModel({ type }: { type: PetType }) {
+/** 회색 상자 펫 (그레이박스). 모델을 불러오는 동안과 실패했을 때 쓴다. */
+export function BoxPet({ type }: { type: PetType }) {
   const c = PET_COLOR[type];
   const extra: Record<PetType, ReactNode> = {
     shiba: (
@@ -147,10 +179,30 @@ export function PetModel({ type }: { type: PetType }) {
   );
 }
 
+/** 좀벌레(애벌레)와 숨은 실도둑. 숨쉬듯 부푼다. */
 export function MonsterModel({ hidden, groupRef }: { hidden: boolean; groupRef?: RefObject<Group | null> }) {
-  const r = (hidden ? ASSET_SPEC.monster.hiddenHeight : ASSET_SPEC.monster.height) / 2;
+  const breathe = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    if (breathe.current) breathe.current.scale.set(1, 1 + Math.sin(clock.elapsedTime * 1.8) * 0.04, 1);
+  });
   return (
     <group ref={groupRef}>
+      <group ref={breathe}>
+        <StaticModel
+          file={hidden ? MONSTER_FILES.hidden : MONSTER_FILES.bug}
+          height={hidden ? ASSET_SPEC.monster.hiddenHeight : ASSET_SPEC.monster.height}
+          fallback={<BoxMonster hidden={hidden} />}
+        />
+      </group>
+    </group>
+  );
+}
+
+/** 회색 상자 몬스터 (그레이박스) */
+export function BoxMonster({ hidden }: { hidden: boolean }) {
+  const r = (hidden ? ASSET_SPEC.monster.hiddenHeight : ASSET_SPEC.monster.height) / 2;
+  return (
+    <group>
       <mesh position={[0, r + 0.05, 0]}>
         <icosahedronGeometry args={[r, 0]} />
         <meshLambertMaterial color={hidden ? '#7A2E2A' : '#30363C'} flatShading />

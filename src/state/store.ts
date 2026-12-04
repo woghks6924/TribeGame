@@ -7,6 +7,7 @@ import type { BattleResult, DayWorld, GameState, LatLng, RunReport, Workout } fr
 import { metersBetween, toXY } from '../game/geo';
 import type { Fix, LocationSource, Stop } from '../services/liveLocation';
 import { ensureTilesAround } from '../services/tileSource';
+import type { AvatarSkin } from '../assets-spec/spec';
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 export const realDay = () => Math.floor((Date.now() + KST_OFFSET_MS) / 86_400_000);
@@ -29,6 +30,9 @@ type Store = {
   liveTap: (yarnId: string) => void;
   liveFight: () => BattleResult | null;
   game: GameState;
+  /** 고른 아바타 모양. 능력과는 상관없어서 게임 상태 밖에 둔다. */
+  skin: AvatarSkin;
+  setSkin: (skin: AvatarSkin) => void;
   /** 개발용: '다음 날로' 버튼이 날짜를 앞으로 민다. */
   devOffset: number;
   today: () => number;
@@ -47,6 +51,8 @@ export const useStore = create<Store>()(
   persist(
     (set, get) => ({
       game: initialState(realDay(), Math.random),
+      skin: 'base',
+      setSkin: (skin) => set({ skin }),
       devOffset: 0,
       today: () => realDay() + get().devOffset,
       world: () => {
@@ -129,7 +135,7 @@ export const useStore = create<Store>()(
       version: 3,
       migrate: () => ({ game: initialState(realDay(), Math.random), devOffset: 0 }),
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ game: s.game, devOffset: s.devOffset }),
+      partialize: (s) => ({ game: s.game, devOffset: s.devOffset, skin: s.skin }),
       onRehydrateStorage: () => (state) => state?.sync(),
     },
   ),

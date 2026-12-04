@@ -1,7 +1,7 @@
 # TRI.BE Race
 
 러닝크루용 iOS 앱. 달린 기록을 가져와 지도 위의 실을 줍고, 그 실로 펫을 뜨고, 크루끼리 주간 대항전을 한다.
-지금은 **그레이박스에서 에셋으로 넘어가는 단계**다. 화풍은 아트토이로 정했고 아바타는 생성 에셋이 들어갔다. 펫·몬스터·건물은 아직 회색 상자다.
+지금은 **그레이박스에서 에셋으로 넘어가는 단계**다. 화풍은 아트토이. 아바타 7종(고를 수 있음)·펫 6종·몬스터 2종·건물·가게·실 뭉치가 생성 에셋(GLB)으로 들어갔다. 나무는 아직 원뿔이다. 화면 UI 는 아직 웹 화면 같아서 게임식으로 다시 짜야 한다.
 
 Expo·React Native API를 쓰기 전에는 `AGENTS.md`의 지침대로 설치된 SDK 버전의 문서를 먼저 확인한다.
 
@@ -36,8 +36,11 @@ src/game/         게임 규칙. 순수 TypeScript. React·Expo를 import하지 
   engine.ts       상태를 바꾸는 유일한 곳. 전부 (상태) => 새 상태
 src/services/     바깥 세계와 닿는 문. 위치·지형 타일(tileSource)은 실제 구현, 운동 기록·걸음 수는 아직 가짜.
 src/state/        zustand 저장소. AsyncStorage에 저장
-src/three/        3D. AvatarModel(생성 에셋 GLB, 실패하면 회색 상자), 나머지는 회색 상자 (@react-three/fiber/native)
-assets/models/    앱에 묶는 3D 모델. scripts/assets/prepare-avatar.mjs 로 다듬은 결과
+src/three/        3D. AvatarModel(리깅 아바타), StaticModel(펫·몬스터·소품, 건물은 인스턴싱). 실패하면 회색 상자 (@react-three/fiber/native)
+                  modelFiles.ts 가 모델 목록
+assets/models/    앱에 묶는 3D 모델. scripts/assets/meshy.mjs 가 Meshy API 로 만든다
+assets/icons, ui, portraits/  2D. scripts/assets/icons.mjs 가 assets/raw(저장소 밖) 원본에서 만든다
+scripts/assets/   에셋 자동화. 원본 목록은 assets/raw-manifest.json
 src/ui/           공용 UI, 전투·요약 모달
 src/app/          화면 (Expo Router): 지도, 캐릭터, 크루
 src/assets-spec/  에셋 교체 규격 (docs/ASSET_SPEC.md 와 짝)
@@ -80,4 +83,4 @@ npm run web-preview   # 폰 브라우저용 미리보기 묶기 → web-preview/
 4. 서버(Supabase 예정): 크루, 크루원 기록, 대항전 매칭. `crew.ts` 의 `simulateOthersDay` 를 실제 데이터로 바꾼다.
 5. 서울 지형: `node scripts/osm/seoul.mjs` 로 서울 전체를 굽고 Supabase 에 올린 뒤 `.env.local` 에 주소를 넣는다. 앱 안 OSM 출처 표기, 트랙 전용 실. `docs/MAP_DATA.md`.
 6. 스토리 공유 카드.
-7. 에셋: 아바타는 들어갔다(`docs/ASSET_SPEC.md`). 다음은 펫 6종·몬스터 2종(리깅 없음), 아바타 전투 동작(attack·hit·win·lose). **아이폰에서 GLB 로딩은 아직 확인 전이다**(웹 미리보기에서는 동작).
+7. 에셋: 3D 는 다 들어갔다(`docs/ASSET_SPEC.md`). **아이폰에서 GLB 로딩은 아직 확인 전이다.** 다음은 게임식 UI(캐릭터·상점·도감 화면, `assets/ui` 배경·부품 사용), 나무 모델, 장비 아이템.

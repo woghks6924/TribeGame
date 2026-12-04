@@ -6,6 +6,9 @@ import type { DayWorld, GameState, LatLng, LiveMode } from '../game';
 import { metersBetween } from '../game/geo';
 import { Avatar, MonsterModel, PetModel } from './Models';
 import { Canvas, useFrame } from './fiber';
+import { PROP_FILES } from './modelFiles';
+import { InstancedModels, StaticModel } from './StaticModel';
+import type { Placement } from './StaticModel';
 import { M_PER_UNIT, cellKey, propsAround, ribbon, tileGeometry, toWorld } from './worldGeometry';
 
 /**
@@ -30,6 +33,15 @@ const AREA_STYLE: Record<ShapeKind, { color: string; y: number }> = {
   water: { color: '#9FB9D6', y: 0.03 },
 };
 const AREA_ORDER: ShapeKind[] = ['park', 'forest', 'pitch', 'track', 'water'];
+
+/** 칸 열쇠로 정하는 0~1 값. 같은 자리는 늘 같은 건물·방향이 된다. */
+function hash01(key: string) {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  return ((h >>> 0) % 1000) / 1000;
+}
+/** 건물 몇 채 중 하나는 가게로 둔다. */
+const SHOP_RATE = 0.12;
 
 function TileLayer({ tile }: { tile: MapTile }) {
   const g = tileGeometry(tile);
@@ -77,6 +89,18 @@ function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug }: Props
   const cell = cellKey(me);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 칸이 바뀔 때만 다시 만든다
   const props = useMemo(() => propsAround(me, VIEW_M), [cell]);
+  const { buildings, shops, trees } = useMemo(() => {
+    const b: Placement[] = [];
+    const sh: Placement[] = [];
+    for (const p of props) {
+      if (p.kind !== 'building') continue;
+      const r = hash01(p.key);
+      const rot = Math.floor(r * 4) * (Math.PI / 2);
+      if (r < SHOP_RATE) sh.push({ key: p.key, x: p.x, z: p.z, h: 2.4, rot });
+      else b.push({ key: p.key, x: p.x, z: p.z, h: p.h + 1.2, rot });
+    }
+    return { buildings: b, shops: sh, trees: props.filter((p) => p.kind === 'tree') };
+  }, [props]);
 
   const lint = g.today.lint < CONFIG.lint.dailyCap ? lintAround(g.day, me, LINT_VIEW_M).filter((f) => !g.today.collected.includes(f.id)) : [];
   const [mx, mz] = toWorld(me);
@@ -123,19 +147,23 @@ function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug }: Props
         ))}
           </>
         )}
-        {props.map((p) =>
-          p.kind === 'building' ? (
+        <InstancedModels
+          file={PROP_FILES.building}
+          items={buildings}
+          fallback={buildings.map((p) => (
             <mesh key={p.key} position={[p.x, p.h / 2, p.z]}>
-              <boxGeometry args={[p.w, p.h, p.w]} />
+              <boxGeometry args={[p.h * 0.6, p.h, p.h * 0.6]} />
               <meshLambertMaterial color="#B4BBC2" />
             </mesh>
-          ) : (
-            <mesh key={p.key} position={[p.x, p.h / 2, p.z]}>
-              <coneGeometry args={[p.w, p.h, 7]} />
-              <meshLambertMaterial color="#9DB29E" flatShading />
-            </mesh>
-          ),
-        )}
+          ))}
+        />
+        <InstancedModels file={PROP_FILES.shop} items={shops} fallback={null} />
+        {trees.map((p) => (
+          <mesh key={p.key} position={[p.x, p.h / 2, p.z]}>
+            <coneGeometry args={[p.w, p.h, 7]} />
+            <meshLambertMaterial color="#9DB29E" flatShading />
+          </mesh>
+        ))}
 
         {lint.map((f) => {
           const [x, z] = toWorld(f.pos);
@@ -154,13 +182,20 @@ function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug }: Props
               const [x, z] = toWorld(y.pos);
               const rare = y.color === 'gold' || y.color === 'silver';
               return (
-                <group key={y.id} position={[x, 0.7, z]}>
-                  <mesh>
-                    <icosahedronGeometry args={[rare ? 0.62 : 0.46, 1]} />
-                    <meshLambertMaterial color={YARN[y.color].hex} flatShading />
-                  </mesh>
+                <group key={y.id} position={[x, 0.25, z]}>
+                  <StaticModel
+                    file={PROP_FILES.yarn}
+                    height={rare ? 1.15 : 0.85}
+                    color={YARN[y.color].hex}
+                    fallback={
+                      <mesh position={[0, 0.45, 0]}>
+                        <icosahedronGeometry args={[rare ? 0.62 : 0.46, 1]} />
+                        <meshLambertMaterial color={YARN[y.color].hex} flatShading />
+                      </mesh>
+                    }
+                  />
                   {/* 손가락으로 누르기 쉽게 보이지 않는 큰 판정 */}
-                  <mesh onClick={() => onTapYarn(y.id)}>
+                  <mesh position={[0, 0.45, 0]} onClick={() => onTapYarn(y.id)}>
                     <sphereGeometry args={[1.3, 8, 6]} />
                     <meshBasicMaterial transparent opacity={0} depthWrite={false} />
                   </mesh>
@@ -197,7 +232,7 @@ function Scene({ game: g, world, me, heading, mode, onTapYarn, onTapBug }: Props
         <Avatar keyring={g.keyrings.length > 0} motion={mode === 'run' ? 'run' : mode === 'walk' ? 'walk' : 'idle'} />
         {pet ? (
           <group position={[1.1, 0, -0.5]}>
-            <PetModel type={pet.type} />
+            <PetModel type={pet.type} hop={mode !== 'idle'} />
           </group>
         ) : null}
       </group>

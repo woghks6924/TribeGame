@@ -19,7 +19,7 @@ await build({
   alias: { 'react-native': 'react-native-web' },
   resolveExtensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.jsx', '.js', '.json'],
   // 3D 모델은 app.js 안에 데이터로 넣는다. 미리보기를 올리는 곳이 .glb 파일을 내주지 않기 때문이다.
-  loader: { '.js': 'jsx', '.glb': 'dataurl' },
+  loader: { '.js': 'jsx', '.glb': 'dataurl', '.jpg': 'dataurl', '.png': 'dataurl' },
   define: { 'process.env.EXPO_PUBLIC_TILE_BASE_URL': '""', 'process.env.NODE_ENV': '"production"', 'process.env.EXPO_OS': '"web"', __DEV__: 'false', global: 'globalThis' },
   logLevel: 'info',
 });

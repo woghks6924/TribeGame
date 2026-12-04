@@ -1,5 +1,5 @@
 import { Canvas } from '../three/fiber';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CONFIG, PETS, PET_TYPES, YARN, YARN_KEYS, activePet, canPay, exchangeWhite, hasPet, hitDamage, knitPet, levelCost, levelUpPet, setActivePet, xpNeed } from '../game';
 import type { Yarn, YarnColor } from '../game';
@@ -7,12 +7,16 @@ import { useStore } from '../state/store';
 import { Avatar, Floor, Lights, PetModel, Turntable } from '../three/Models';
 import { Bar, Btn, Card, Dot, H, KV, Pill, StatusHeader, Sub, s } from '../ui/bits';
 import { C } from '../ui/theme';
+import { AVATAR_SKINS } from '../assets-spec/spec';
+import { CHAR_PORTRAIT, PET_PORTRAIT } from '../ui/images';
 
 const EXCHANGE: YarnColor[] = ['blue', 'green', 'pink', 'orange'];
 
 export default function CharacterScreen() {
   const g = useStore((st) => st.game);
   const act = useStore((st) => st.act);
+  const skin = useStore((st) => st.skin);
+  const setSkin = useStore((st) => st.setSkin);
   const pet = activePet(g);
 
   const Cost = ({ cost }: { cost: Partial<Yarn> }) => (
@@ -48,6 +52,20 @@ export default function CharacterScreen() {
             </Turntable>
           </Canvas>
         </View>
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.skins}>
+          {AVATAR_SKINS.map((k) => {
+            const on = k.id === skin;
+            return (
+              <Pressable key={k.id} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${k.name} 아바타`} onPress={() => setSkin(k.id)} style={st.skin}>
+                <View style={[st.face, on && st.faceOn]}>
+                  <Image source={CHAR_PORTRAIT[k.id]} style={st.faceImg} />
+                </View>
+                <Text style={[st.skinName, on && { color: C.ink, fontWeight: '700' }]}>{k.name}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
 
         <View style={st.stats}>
           <Stat k="아바타 레벨" v={`${g.avatar.level}`} />
@@ -99,9 +117,12 @@ export default function CharacterScreen() {
         {g.pets.map((p, i) => (
           <Card key={p.type}>
             <View style={[s.row, { justifyContent: 'space-between' }]}>
-              <Text style={st.name}>
-                {PETS[p.type].name} Lv.{p.lv}
-              </Text>
+              <View style={[s.row, { gap: 10 }]}>
+                <Image source={PET_PORTRAIT[p.type]} style={st.petImg} />
+                <Text style={st.name}>
+                  {PETS[p.type].name} Lv.{p.lv}
+                </Text>
+              </View>
               {g.active === i ? <Pill tone="good" label="데려가는 중" /> : <Btn small ghost label="데려가기" onPress={() => act((x) => setActivePet(x, i))} />}
             </View>
             <Sub>{PETS[p.type].ability}</Sub>
@@ -120,7 +141,10 @@ export default function CharacterScreen() {
           return (
             <Card key={t}>
               <View style={[s.row, { justifyContent: 'space-between' }]}>
-                <Text style={st.name}>{PETS[t].name}</Text>
+                <View style={[s.row, { gap: 10 }]}>
+                  <Image source={PET_PORTRAIT[t]} style={[st.petImg, { opacity: 0.45 }]} />
+                  <Text style={st.name}>{PETS[t].name}</Text>
+                </View>
                 <Pill label={cost ? '아직 없음' : `시즌 ${CONFIG.crew.seasonPetWins}승 보상`} />
               </View>
               <Sub>{PETS[t].ability}</Sub>
@@ -156,4 +180,11 @@ const st = StyleSheet.create({
   yarn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: C.line, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6 },
   num: { fontSize: 13, fontWeight: '700', color: C.ink, fontVariant: ['tabular-nums'] },
   name: { fontSize: 15, fontWeight: '600', color: C.ink },
+  skins: { gap: 10, paddingVertical: 2 },
+  skin: { alignItems: 'center', gap: 4 },
+  face: { width: 64, height: 64, borderRadius: 18, overflow: 'hidden', borderWidth: 2, borderColor: C.line, backgroundColor: C.panel },
+  faceOn: { borderWidth: 3, borderColor: C.accent, transform: [{ scale: 1.06 }] },
+  faceImg: { width: '100%', height: '100%' },
+  skinName: { fontSize: 12, color: C.mute },
+  petImg: { width: 44, height: 44, borderRadius: 12 },
 });

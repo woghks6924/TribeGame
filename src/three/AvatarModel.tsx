@@ -1,13 +1,13 @@
 import { Component, Suspense, useEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
-import { AnimationMixer, Box3, Group, LoopOnce, LoopRepeat, Mesh, MeshLambertMaterial, SphereGeometry } from 'three';
+import { AnimationMixer, Box3, Group, LoopOnce, LoopRepeat, Mesh, MeshLambertMaterial, SphereGeometry, Vector3 } from 'three';
 import type { AnimationAction, AnimationClip } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { ASSET_SPEC } from '../assets-spec/spec';
-import type { Clip } from '../assets-spec/spec';
+import type { AvatarSkin, Clip } from '../assets-spec/spec';
 import { useFrame, useLoader } from './fiber';
-import { MODEL_FILES } from './modelFiles';
+import { AVATAR_FILES } from './modelFiles';
 import { loadableModel } from './modelUrl';
 
 /** 지금 모델에 없는 동작은 있는 것으로 대신한다. 동작이 추가되면 이 표는 저절로 안 쓰인다. */
@@ -25,9 +25,12 @@ function build(gltfScene: Group, clips: AnimationClip[], keyring: boolean): Buil
   const s = ASSET_SPEC.avatar.height / height;
   model.scale.multiplyScalar(s);
   model.position.y -= box.min.y * s;
-  if (keyring) {
-    // 소켓은 뼈 단위(cm) 안에 있다. 지름 약 8cm 공.
-    model.getObjectByName('socket_hip_R')?.add(new Mesh(new SphereGeometry(4, 12, 10), new MeshLambertMaterial({ color: '#C99A1C' })));
+  const socket = keyring ? model.getObjectByName('socket_hip_R') : undefined;
+  if (socket) {
+    // 뼈 단위가 모델마다 다르다(cm 또는 m). 실제 크기로 지름 약 8cm 가 되게 소켓의 배율로 나눈다.
+    model.updateMatrixWorld(true);
+    const k = socket.getWorldScale(new Vector3()).x || 1;
+    socket.add(new Mesh(new SphereGeometry(0.04 / k, 12, 10), new MeshLambertMaterial({ color: '#C99A1C' })));
   }
   const root = new Group();
   root.add(model);
@@ -47,8 +50,8 @@ function pick(actions: Map<string, AnimationAction>, clip: Clip): AnimationActio
   return actions.get('idle') ?? actions.values().next().value;
 }
 
-function Loaded({ motion, keyring, once }: { motion: Clip; keyring: boolean; once?: boolean }) {
-  const gltf = useLoader(GLTFLoader, loadableModel(MODEL_FILES.avatar)) as unknown as { scene: Group; animations: AnimationClip[] };
+function Loaded({ skin, motion, keyring, once }: { skin: AvatarSkin; motion: Clip; keyring: boolean; once?: boolean }) {
+  const gltf = useLoader(GLTFLoader, loadableModel(AVATAR_FILES[skin])) as unknown as { scene: Group; animations: AnimationClip[] };
   const built = useMemo(() => build(gltf.scene, gltf.animations, keyring), [gltf, keyring]);
 
   useEffect(() => {
@@ -66,14 +69,14 @@ function Loaded({ motion, keyring, once }: { motion: Clip; keyring: boolean; onc
   return <primitive object={built.root} />;
 }
 
-/** 모델을 못 불러오면 회색 상자로 돌아간다. 화면이 통째로 죽지 않게 하는 안전망. */
-class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+/** 모델을 못 불러오면 회색 상자로 돌아간다. 화면이 통째로 죽지 않게 하는 안전망. 펫·몬스터·소품도 쓴다. */
+export class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
   componentDidCatch(e: unknown) {
-    console.warn('아바타 모델을 불러오지 못해 회색 상자로 대신합니다', e);
+    console.warn('3D 모델을 불러오지 못해 회색 상자로 대신합니다', e);
   }
   render() {
     return this.state.failed ? this.props.fallback : this.props.children;
@@ -81,12 +84,13 @@ class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, {
 }
 
 /** 생성 에셋 아바타. 불러오는 동안과 실패했을 때는 fallback(회색 상자)을 보여준다. */
-export function AvatarModel({ motion, keyring, once, fallback }: { motion: Clip; keyring: boolean; once?: boolean; fallback: ReactNode }) {
+export function AvatarModel({ skin, motion, keyring, once, fallback }: { skin: AvatarSkin; motion: Clip; keyring: boolean; once?: boolean; fallback: ReactNode }) {
+  // key: 다른 아바타로 바꾸면 실패 상태도 새로 시작한다.
   return (
-    <Fallback fallback={fallback}>
+    <ModelBoundary key={skin} fallback={fallback}>
       <Suspense fallback={fallback}>
-        <Loaded motion={motion} keyring={keyring} once={once} />
+        <Loaded skin={skin} motion={motion} keyring={keyring} once={once} />
       </Suspense>
-    </Fallback>
+    </ModelBoundary>
   );
 }

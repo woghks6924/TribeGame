@@ -18,14 +18,44 @@ const CLIP_RULES = [
 ];
 export const SPEC_CLIPS = ['idle', 'walk', 'run', 'attack', 'hit', 'win', 'lose'];
 
-/** 장비 소켓: [이름, 붙일 뼈, 뼈 기준 위치(cm, Mixamo 뼈 단위)] */
+/** 장비 소켓: [이름, 붙일 뼈, 뼈 기준 위치(미터, 키 1.8m 기준)] */
 const SOCKETS = [
-  ['socket_head', 'mixamorig:Head', [0, 15, 0]],
-  ['socket_back', 'mixamorig:Spine2', [0, 0, -12]],
-  ['socket_hip_R', 'mixamorig:Hips', [-14, -6, 6]],
+  ['socket_head', 'mixamorig:Head', [0, 0.15, 0]],
+  ['socket_back', 'mixamorig:Spine2', [0, 0, -0.12]],
+  ['socket_hip_R', 'mixamorig:Hips', [-0.14, -0.06, 0.06]],
   ['socket_foot_L', 'mixamorig:LeftFoot', [0, 0, 0]],
   ['socket_foot_R', 'mixamorig:RightFoot', [0, 0, 0]],
 ];
+
+/** 뼈가 놓인 단위의 배율. 웹에서 받은 Mixamo 는 0.01(cm), Meshy API 는 1(m). */
+function worldScale(node) {
+  const m = node.getWorldMatrix();
+  return Math.hypot(m[0], m[1], m[2]) || 1;
+}
+
+/**
+ * 소켓을 붙이거나 이미 있으면 위치를 다시 맞춘다. 뼈 단위가 달라도 같은 자리에 오도록 미터 값을 뼈 배율로 나눈다.
+ * 모델 키가 1.8m 와 다르면 그 비율도 곱한다(앱이 불러올 때 1.8m 로 맞추므로).
+ */
+export function placeSockets(doc) {
+  const root = doc.getRoot();
+  const byName = new Map(root.listNodes().map((n) => [n.getName(), n]));
+  const head = byName.get('mixamorig:Head');
+  const foot = byName.get('mixamorig:LeftFoot');
+  const height = head && foot ? Math.max(0.3, (head.getWorldTranslation()[1] - foot.getWorldTranslation()[1]) * 1.25) : 1.8;
+  let n = 0;
+  for (const [name, bone, at] of SOCKETS) {
+    const parent = byName.get(bone);
+    if (!parent) continue;
+    const k = height / 1.8 / worldScale(parent);
+    const pos = at.map((v) => v * k);
+    const node = byName.get(name) ?? doc.createNode(name);
+    if (!node.getParentNode()) parent.addChild(node);
+    node.setTranslation(pos);
+    n++;
+  }
+  return n;
+}
 
 /**
  * input GLB → output GLB
@@ -54,13 +84,7 @@ export async function prepareModel(input, output, { clipNames, sockets = true, t
     if (before !== name) log(`  동작 ${before} → ${name}`);
   });
 
-  if (sockets && root.listSkins().length) {
-    const byName = new Map(root.listNodes().map((n) => [n.getName(), n]));
-    for (const [name, bone, at] of SOCKETS) {
-      const parent = byName.get(bone);
-      if (parent && !byName.has(name)) parent.addChild(doc.createNode(name).setTranslation(at));
-    }
-  }
+  if (sockets && root.listSkins().length) placeSockets(doc);
   for (const m of root.listMaterials()) m.setMetallicFactor(0);
 
   await doc.transform(

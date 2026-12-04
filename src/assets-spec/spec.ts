@@ -18,3 +18,15 @@ export const ASSET_SPEC = {
 
 export type Socket = (typeof ASSET_SPEC.sockets)[number];
 export type Clip = (typeof ASSET_SPEC.clips)[number];
+
+/** 고를 수 있는 아바타. 모양만 다르고 능력은 같다. 파일은 src/three/modelFiles.ts, 초상화는 assets/portraits/char_<id>.jpg */
+export const AVATAR_SKINS = [
+  { id: 'base', name: '곰' },
+  { id: 'shiba', name: '시바' },
+  { id: 'cat', name: '고양이' },
+  { id: 'rabbit', name: '토끼' },
+  { id: 'lion', name: '사자' },
+  { id: 'retriever', name: '리트리버' },
+  { id: 'panda', name: '판다' },
+] as const;
+export type AvatarSkin = (typeof AVATAR_SKINS)[number]['id'];

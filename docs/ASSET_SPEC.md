@@ -80,3 +80,16 @@ node --env-file=.env.local scripts/assets/meshy.mjs --plan   # 3D: 캐릭터·�
 ```
 
 흰 배경에서 테두리와 이어진 색만 지우므로, 흰 물건(보풀 등)은 가장자리가 조금 깎일 수 있다.
+초상화(`assets/portraits/`)는 배경을 지우지 않고 정사각형으로 자른다. 크림색 털이 배경과 같이 지워지기 때문이다.
+
+## 지금 들어간 3D (Meshy API, 2026-12)
+
+| 종류 | 파일 | 비고 |
+|---|---|---|
+| 아바타 7 | avatar_{base,shiba,cat,rabbit,lion,retriever,panda}_v1 | 1만 삼각형, Mixamo 뼈, 동작 7개, 소켓 5개. 캐릭터 화면에서 고른다 |
+| 펫 6 | pet_*_v1 | 6천 삼각형, 뼈 없음. 코드로 숨쉬기·통통 뛰기 |
+| 몬스터 2 | monster_larva_v1(좀벌레), monster_thief_v1(숨은 실도둑) | 뼈 없음 |
+| 소품 3 | prop_building_v1, prop_shop_v1(인스턴싱), prop_yarn_v1(실 색으로 물들임) | |
+
+동작 ID 는 `scripts/assets/meshy-actions.json`(idle 0, walk 30, run 14, attack 198, hit 178, win 412, lose 317).
+API 로 만든 뼈는 미터 단위, 웹에서 받은 것은 cm 단위라 소켓 위치는 뼈 배율로 나눠 둔다(`lib/prepare.mjs` 의 placeSockets).
